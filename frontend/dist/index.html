@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1a1a1a" />
+    <meta name="description" content="AI智能简历生成平台 - 10分钟打造专业简历" />
+
+    <!-- Preconnect to Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <!-- Typography: Playfair Display (display) + Source Sans 3 (body) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&family=Playfair+Display:wght@600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <title>AI简历生成平台</title>
+
+    <style>
+      /* Critical CSS for initial load */
+      body {
+        margin: 0;
+        font-family: 'Source Sans 3', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+        background-color: #f7f6f3;
+        color: #1a1a1a;
+      }
+
+      #root {
+        min-height: 100vh;
+      }
+
+      /* Loading state before React hydrates */
+      .initial-loader {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        gap: 1rem;
+      }
+
+      .initial-loader::before {
+        content: '';
+        width: 40px;
+        height: 40px;
+        border: 2px solid #e8e6e3;
+        border-top-color: #c9a227;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+    </style>
+    <script type="module" crossorigin src="/assets/index-CcjWOipY.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-TVXIqZ-n.css">
+  </head>
+  <body>
+    <div id="root">
+      <div class="initial-loader"></div>
+    </div>
+  </body>
+</html>

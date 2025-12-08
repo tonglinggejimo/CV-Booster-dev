@@ -1,223 +1,210 @@
-import copy
-import datetime
-import uuid
-from typing import List
-
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-
-from ..api.deps import get_current_user, get_db
-from ..db import models
-from ..models.schemas import (
-    AnswerItem,
-    GenerateRequest,
-    GenerateResponse,
-    LLMIntakeResponse,
-    ResumeDocument,
-    ResumeProfile,
-    ResumeProfileCreate,
+from typing import Optional
+from app.core.database import get_db
+from app.models.user import User
+from app.models.resume import ResumeProfile, ResumeDocument
+from app.schemas import (
+    ResumeProfileCreate, ResumeProfileUpdate, ResumeProfileResponse,
+    ResumeProfileListItem, ResumeProfileListResponse,
+    success_response, error_response, ErrorCode
 )
-from ..services import llm_stub, template_stub
+from app.api.deps import get_current_user, verify_resource_ownership
 
-router = APIRouter(prefix="/api/resume", tags=["resume"])
-
-
-@router.get("/profiles", response_model=List[ResumeProfile])
-def list_profiles(current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    profiles = db.query(models.ResumeProfileORM).filter(models.ResumeProfileORM.user_id == current_user.user_id).all()
-    return [ResumeProfile(**p.__dict__) for p in profiles]
+router = APIRouter()
 
 
-@router.get("/profiles/{profile_id}", response_model=ResumeProfile)
-def get_profile(profile_id: str, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    profile = db.query(models.ResumeProfileORM).filter(models.ResumeProfileORM.profile_id == profile_id).first()
-    if not profile or profile.user_id != current_user.user_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
-    return ResumeProfile(**profile.__dict__)
+@router.get("/profiles")
+async def list_profiles(
+    page: int = Query(1, ge=1),
+    pageSize: int = Query(10, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    List all resume profiles for the current user.
+    """
+    # Query profiles
+    query = db.query(ResumeProfile).filter(ResumeProfile.user_id == current_user.user_id)
+    total = query.count()
+
+    profiles = query.order_by(ResumeProfile.updated_at.desc()).offset(
+        (page - 1) * pageSize
+    ).limit(pageSize).all()
+
+    # Build response
+    profile_list = [
+        {
+            "profile_id": p.profile_id,
+            "title": p.title,
+            "language": p.language,
+            "target_position": p.target_position,
+            "updated_at": p.updated_at.isoformat() if p.updated_at else None
+        }
+        for p in profiles
+    ]
+
+    return success_response({
+        "list": profile_list,
+        "total": total,
+        "page": page,
+        "pageSize": pageSize
+    })
 
 
-@router.post("/profiles", response_model=ResumeProfile)
-def create_profile(payload: ResumeProfileCreate, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    now = datetime.datetime.utcnow()
-    profile = models.ResumeProfileORM(
+@router.get("/profiles/{profile_id}")
+async def get_profile(
+    profile_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Get a specific resume profile by ID.
+    """
+    profile = db.query(ResumeProfile).filter(
+        ResumeProfile.profile_id == profile_id
+    ).first()
+
+    if not profile:
+        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
+
+    verify_resource_ownership(current_user, profile.user_id)
+
+    return success_response(profile.to_dict())
+
+
+@router.post("/profiles")
+async def create_profile(
+    request: ResumeProfileCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Create a new resume profile.
+    """
+    profile = ResumeProfile(
         user_id=current_user.user_id,
-        title=payload.title,
-        language=payload.language,
-        target_position=payload.target_position,
-        target_industry=payload.target_industry,
-        basic_info=payload.basic_info.dict() if payload.basic_info else {},
-        summary=payload.summary,
-        education_list=[e.dict() for e in payload.education_list],
-        experience_list=[e.dict() for e in payload.experience_list],
-        project_list=[e.dict() for e in payload.project_list],
-        skill_list=[e.dict() for e in payload.skill_list],
-        certificate_list=payload.certificate_list,
-        achievement_list=payload.achievement_list,
-        extra_sections=payload.extra_sections,
-        created_at=now,
-        updated_at=now,
-        version=1,
+        title=request.title,
+        language=request.language,
+        target_position=request.target_position,
+        target_industry=request.target_industry,
+        basic_info=request.basic_info,
+        summary=request.summary,
+        education_list=request.education_list,
+        experience_list=request.experience_list,
+        project_list=request.project_list,
+        skill_list=request.skill_list,
+        certificate_list=request.certificate_list,
+        achievement_list=request.achievement_list,
+        extra_sections=request.extra_sections
     )
+
     db.add(profile)
     db.commit()
     db.refresh(profile)
-    return ResumeProfile(**profile.__dict__)
+
+    return success_response({"profile_id": profile.profile_id})
 
 
-@router.put("/profiles/{profile_id}", response_model=ResumeProfile)
-def update_profile(profile_id: str, payload: ResumeProfileCreate, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    profile = db.query(models.ResumeProfileORM).filter(models.ResumeProfileORM.profile_id == profile_id).first()
-    if not profile or profile.user_id != current_user.user_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
-    profile.title = payload.title
-    profile.language = payload.language
-    profile.target_position = payload.target_position
-    profile.target_industry = payload.target_industry
-    profile.basic_info = payload.basic_info.dict() if payload.basic_info else {}
-    profile.summary = payload.summary
-    profile.education_list = [e.dict() for e in payload.education_list]
-    profile.experience_list = [e.dict() for e in payload.experience_list]
-    profile.project_list = [e.dict() for e in payload.project_list]
-    profile.skill_list = [e.dict() for e in payload.skill_list]
-    profile.certificate_list = payload.certificate_list
-    profile.achievement_list = payload.achievement_list
-    profile.extra_sections = payload.extra_sections
-    profile.version = profile.version + 1
-    profile.updated_at = datetime.datetime.utcnow()
-    db.add(profile)
+@router.put("/profiles/{profile_id}")
+async def update_profile(
+    profile_id: str,
+    request: ResumeProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Update an existing resume profile.
+    Supports partial updates and optimistic locking with version field.
+    """
+    profile = db.query(ResumeProfile).filter(
+        ResumeProfile.profile_id == profile_id
+    ).first()
+
+    if not profile:
+        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
+
+    verify_resource_ownership(current_user, profile.user_id)
+
+    # Check version for optimistic locking
+    if request.version is not None and request.version != profile.version:
+        return error_response(ErrorCode.VERSION_CONFLICT, "版本冲突，请刷新后重试")
+
+    # Update fields if provided
+    update_data = request.model_dump(exclude_unset=True, exclude={'version'})
+    for field, value in update_data.items():
+        if value is not None:
+            setattr(profile, field, value)
+
+    # Increment version
+    profile.version += 1
+
     db.commit()
     db.refresh(profile)
-    return ResumeProfile(**profile.__dict__)
+
+    return success_response({
+        "profile_id": profile.profile_id,
+        "version": profile.version
+    })
 
 
 @router.delete("/profiles/{profile_id}")
-def delete_profile(profile_id: str, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    profile = db.query(models.ResumeProfileORM).filter(models.ResumeProfileORM.profile_id == profile_id).first()
-    if not profile or profile.user_id != current_user.user_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+async def delete_profile(
+    profile_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Delete a resume profile.
+    """
+    profile = db.query(ResumeProfile).filter(
+        ResumeProfile.profile_id == profile_id
+    ).first()
+
+    if not profile:
+        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
+
+    verify_resource_ownership(current_user, profile.user_id)
+
     db.delete(profile)
     db.commit()
-    return {"message": "deleted"}
+
+    return success_response({})
 
 
-class IntakeRequest(ResumeProfileCreate):
-    raw_text: str
+@router.get("/profiles/{profile_id}/docs")
+async def list_profile_documents(
+    profile_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    List all documents generated for a resume profile.
+    """
+    profile = db.query(ResumeProfile).filter(
+        ResumeProfile.profile_id == profile_id
+    ).first()
 
+    if not profile:
+        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
 
-@router.post("/intake", response_model=LLMIntakeResponse)
-def intake(payload: IntakeRequest, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    draft, questions = llm_stub.extract_resume(
-        raw_text=payload.raw_text,
-        language=payload.language,
-        target_position=payload.target_position,
-    )
-    session_id = str(uuid.uuid4())
-    now = datetime.datetime.utcnow()
-    session = models.LLMSessionORM(
-        session_id=session_id,
-        user_id=current_user.user_id,
-        structured_data=draft.dict(),
-        missing_questions=[q.dict() for q in questions],
-        step_index=1,
-        status="ongoing",
-        raw_input_text=payload.raw_text,
-        created_at=now,
-        updated_at=now,
-    )
-    db.add(session)
-    db.commit()
-    return LLMIntakeResponse(session_id=session_id, structured_data_draft=draft, missing_questions=questions)
+    verify_resource_ownership(current_user, profile.user_id)
 
+    documents = db.query(ResumeDocument).filter(
+        ResumeDocument.profile_id == profile_id
+    ).order_by(ResumeDocument.created_at.desc()).all()
 
-class AnswerRequest(BaseModel):
-    session_id: str
-    answers: List[AnswerItem]
+    doc_list = [
+        {
+            "doc_id": doc.doc_id,
+            "template_id": doc.template_id,
+            "status": doc.status.value,
+            "created_at": doc.created_at.isoformat() if doc.created_at else None
+        }
+        for doc in documents
+    ]
 
-
-@router.post("/answer")
-def answer(payload: AnswerRequest, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    session = db.query(models.LLMSessionORM).filter(models.LLMSessionORM.session_id == payload.session_id).first()
-    if not session or session.user_id != current_user.user_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
-    structured = copy.deepcopy(session.structured_data)
-    for item in payload.answers:
-        if item.field_path.startswith("experience_list"):
-            structured.setdefault("experience_list", [])
-            if not structured["experience_list"]:
-                structured["experience_list"].append({})
-            structured["experience_list"][0][item.field_path.split(".")[-1]] = item.answer_text
-        else:
-            structured[item.field_path.split(".")[-1]] = item.answer_text
-    new_questions = llm_stub.review_resume(ResumeProfileCreate(**structured))
-    session.structured_data = structured
-    session.missing_questions = [q.dict() for q in new_questions]
-    session.step_index = session.step_index + 1
-    session.updated_at = datetime.datetime.utcnow()
-    db.add(session)
-    db.commit()
-    return {
-        "session_id": payload.session_id,
-        "structured_data": structured,
-        "missing_questions": new_questions,
-        "is_complete": len(new_questions) == 0,
-    }
-
-
-@router.post("/session/{session_id}/commit", response_model=ResumeProfile)
-def commit_session(session_id: str, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    session = db.query(models.LLMSessionORM).filter(models.LLMSessionORM.session_id == session_id).first()
-    if not session or session.user_id != current_user.user_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
-    data = session.structured_data
-    profile_create = ResumeProfileCreate(**data)
-    return create_profile(profile_create, current_user, db)
-
-
-@router.post("/generate", response_model=GenerateResponse)
-def generate_doc(payload: GenerateRequest, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    profile = db.query(models.ResumeProfileORM).filter(models.ResumeProfileORM.profile_id == payload.profile_id).first()
-    if not profile or profile.user_id != current_user.user_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
-    render = template_stub.render_html(payload.template_id, profile.__dict__)
-    doc_id = str(uuid.uuid4())
-    now = datetime.datetime.utcnow()
-    doc = models.ResumeDocumentORM(
-        doc_id=doc_id,
-        profile_id=payload.profile_id,
-        user_id=current_user.user_id,
-        template_id=payload.template_id,
-        render_data=render,
-        export_meta=payload.options or {},
-        created_at=now,
-        updated_at=now,
-        status="draft",
-    )
-    db.add(doc)
-    db.commit()
-    return GenerateResponse(doc_id=doc_id, preview_html=render["html"], template_version=render["meta"].get("template_version", 1))
-
-
-@router.get("/doc/{doc_id}", response_model=ResumeDocument)
-def get_doc(doc_id: str, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    doc = db.query(models.ResumeDocumentORM).filter(models.ResumeDocumentORM.doc_id == doc_id).first()
-    if not doc or doc.user_id != current_user.user_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
-    return ResumeDocument(**doc.__dict__)
-
-
-@router.get("/profiles/{profile_id}/docs", response_model=List[ResumeDocument])
-def list_docs(profile_id: str, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    docs = db.query(models.ResumeDocumentORM).filter(models.ResumeDocumentORM.profile_id == profile_id, models.ResumeDocumentORM.user_id == current_user.user_id).all()
-    return [ResumeDocument(**d.__dict__) for d in docs]
-
-
-@router.get("/doc/{doc_id}/export")
-def export_doc(doc_id: str, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
-    doc = db.query(models.ResumeDocumentORM).filter(models.ResumeDocumentORM.doc_id == doc_id).first()
-    if not doc or doc.user_id != current_user.user_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
-    return {
-        "pdf_base64": "ZHVtbXktcGRmLWJhc2U2NA==",
-        "note": "Replace with real PDF generation; see /internal/template/export_pdf design.",
-    }
+    return success_response({
+        "list": doc_list,
+        "total": len(doc_list)
+    })

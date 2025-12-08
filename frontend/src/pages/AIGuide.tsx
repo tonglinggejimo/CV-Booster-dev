@@ -1,0 +1,315 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  Card,
+  Input,
+  Button,
+  Select,
+  Steps,
+  Form,
+  message,
+  Space,
+  Spin,
+} from 'antd'
+import { RobotOutlined, CheckCircleOutlined } from '@ant-design/icons'
+import { llmApi } from '../services/api'
+
+const { TextArea } = Input
+const { Option } = Select
+
+interface MissingQuestion {
+  field_path: string
+  question: string
+  required: boolean
+  hint?: string
+  field_type: string
+}
+
+function AIGuidePage() {
+  const [currentStep, setCurrentStep] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [sessionId, setSessionId] = useState<string>('')
+  const [, setStructuredData] = useState<any>(null)
+  const [missingQuestions, setMissingQuestions] = useState<MissingQuestion[]>([])
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [isComplete, setIsComplete] = useState(false)
+  const navigate = useNavigate()
+
+  const [form] = Form.useForm()
+
+  // Step 1: Submit raw text
+  const handleIntake = async (values: {
+    raw_text: string
+    target_position?: string
+    target_industry?: string
+  }) => {
+    setLoading(true)
+    try {
+      const response = await llmApi.intake({
+        raw_text: values.raw_text,
+        language: 'zh-CN',
+        target_position: values.target_position,
+        target_industry: values.target_industry,
+      })
+
+      const { session_id, structured_data_draft, missing_questions } = response.data.data
+      setSessionId(session_id)
+      setStructuredData(structured_data_draft)
+      setMissingQuestions(missing_questions)
+      setCurrentStep(1)
+
+      if (missing_questions.length === 0) {
+        setIsComplete(true)
+        setCurrentStep(2)
+      }
+    } catch (error) {
+      // Error handled by interceptor
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Step 2: Submit answers
+  const handleAnswerSubmit = async () => {
+    // Validate required answers
+    const requiredFields = missingQuestions.filter((q) => q.required)
+    const missingAnswers = requiredFields.filter(
+      (q) => !answers[q.field_path]?.trim()
+    )
+
+    if (missingAnswers.length > 0) {
+      message.error('请填写所有必填项')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const answersArray = Object.entries(answers)
+        .filter(([_, value]) => value.trim())
+        .map(([field_path, answer_text]) => ({ field_path, answer_text }))
+
+      const response = await llmApi.answer({
+        session_id: sessionId,
+        answers: answersArray,
+        auto_llm_review: true,
+      })
+
+      const { structured_data, missing_questions, is_complete } = response.data.data
+      setStructuredData(structured_data)
+      setMissingQuestions(missing_questions)
+      setAnswers({})
+      setIsComplete(is_complete)
+
+      if (is_complete || missing_questions.length === 0) {
+        setCurrentStep(2)
+      }
+    } catch (error) {
+      // Error handled by interceptor
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Step 3: Commit and save
+  const handleCommit = async () => {
+    setLoading(true)
+    try {
+      const title = form.getFieldValue('title') || 'AI生成的简历'
+      const response = await llmApi.commit(sessionId, { title })
+      const { profile_id } = response.data.data
+
+      message.success('简历创建成功')
+      navigate(`/resume/edit/${profile_id}`)
+    } catch (error) {
+      // Error handled by interceptor
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const steps = [
+    { title: '输入信息', description: '粘贴简历内容' },
+    { title: 'AI补充', description: '回答追问问题' },
+    { title: '保存简历', description: '确认并保存' },
+  ]
+
+  return (
+    <div className="ai-guide-page animate-fade-in">
+      <Card className="guide-card">
+        <Steps
+          current={currentStep}
+          items={steps}
+          style={{ marginBottom: 40 }}
+        />
+
+        <Spin spinning={loading}>
+          {/* Step 0: Input raw text */}
+          {currentStep === 0 && (
+            <Form form={form} layout="vertical" onFinish={handleIntake}>
+              {/* AI Banner */}
+              <div className="ai-banner">
+                <div className="ai-banner-icon">
+                  <RobotOutlined />
+                </div>
+                <div className="ai-banner-content">
+                  <h3>AI 简历生成助手</h3>
+                  <p>
+                    将你的简历内容或个人经历粘贴到下方，AI 将自动整理成结构化简历，并引导你补充缺失信息。
+                  </p>
+                </div>
+              </div>
+
+              <Form.Item
+                name="raw_text"
+                label="简历内容"
+                rules={[
+                  { required: true, message: '请输入简历内容' },
+                  { min: 10, message: '内容太短，请提供更多信息' },
+                ]}
+              >
+                <TextArea
+                  rows={12}
+                  placeholder={`请粘贴你的简历内容，例如：
+
+我叫张三，2022年毕业于北京大学计算机科学与技术专业，获得本科学位。
+
+工作经历：
+2022年7月至今在某互联网公司担任前端工程师，主要负责公司核心产品的前端开发工作。主导了首页重构项目，将页面加载时间降低了30%。
+
+技能：熟悉 JavaScript、TypeScript、React、Vue 等前端技术栈。`}
+                  style={{
+                    fontSize: '15px',
+                    lineHeight: 1.7,
+                  }}
+                />
+              </Form.Item>
+
+              <Space size={24} wrap>
+                <Form.Item name="target_position" label="目标岗位" style={{ marginBottom: 0 }}>
+                  <Input placeholder="例如：前端工程师" style={{ width: 200 }} />
+                </Form.Item>
+                <Form.Item name="target_industry" label="目标行业" style={{ marginBottom: 0 }}>
+                  <Select placeholder="选择行业" style={{ width: 200 }} allowClear>
+                    <Option value="互联网">互联网</Option>
+                    <Option value="金融">金融</Option>
+                    <Option value="教育">教育</Option>
+                    <Option value="医疗">医疗</Option>
+                    <Option value="制造业">制造业</Option>
+                    <Option value="其他">其他</Option>
+                  </Select>
+                </Form.Item>
+              </Space>
+
+              <Form.Item style={{ marginTop: 32 }}>
+                <Button type="primary" htmlType="submit" size="large">
+                  开始 AI 分析
+                </Button>
+              </Form.Item>
+            </Form>
+          )}
+
+          {/* Step 1: Answer questions */}
+          {currentStep === 1 && (
+            <div>
+              {/* AI Banner */}
+              <div className="ai-banner">
+                <div className="ai-banner-icon">
+                  <RobotOutlined />
+                </div>
+                <div className="ai-banner-content">
+                  <h3>请补充以下信息</h3>
+                  <p>
+                    AI 已分析你的简历，请回答以下问题来完善简历内容。
+                  </p>
+                </div>
+              </div>
+
+              <div className="questions-section">
+                {missingQuestions.map((question) => (
+                  <div key={question.field_path} className="question-item">
+                    <div className="question-label">
+                      {question.question}
+                      {question.required && (
+                        <span className="required">*</span>
+                      )}
+                    </div>
+                    <Input
+                      value={answers[question.field_path] || ''}
+                      onChange={(e) =>
+                        setAnswers({
+                          ...answers,
+                          [question.field_path]: e.target.value,
+                        })
+                      }
+                      placeholder={question.hint || '请输入'}
+                      size="large"
+                    />
+                    {question.hint && (
+                      <div className="question-hint">{question.hint}</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <Space style={{ marginTop: 32 }}>
+                <Button size="large" onClick={() => setCurrentStep(0)}>
+                  上一步
+                </Button>
+                <Button type="primary" size="large" onClick={handleAnswerSubmit}>
+                  提交答案
+                </Button>
+                <Button
+                  type="link"
+                  onClick={() => {
+                    setIsComplete(true)
+                    setCurrentStep(2)
+                  }}
+                >
+                  跳过，直接保存
+                </Button>
+              </Space>
+            </div>
+          )}
+
+          {/* Step 2: Complete and save */}
+          {currentStep === 2 && (
+            <div className="complete-state">
+              <div className="complete-state-icon">
+                <CheckCircleOutlined />
+              </div>
+              <h2>简历信息收集完成</h2>
+              <p>
+                {isComplete
+                  ? 'AI 已完成简历信息整理，点击下方按钮保存你的简历。'
+                  : '你选择了跳过部分问题，简历可能不够完整，但你可以稍后继续编辑。'}
+              </p>
+
+              <Form.Item
+                label="简历名称"
+                style={{ maxWidth: 320, margin: '0 auto 32px', textAlign: 'left' }}
+              >
+                <Input
+                  value={form.getFieldValue('title')}
+                  onChange={(e) => form.setFieldValue('title', e.target.value)}
+                  placeholder="例如：前端开发-社招版"
+                  size="large"
+                />
+              </Form.Item>
+
+              <Space size={16}>
+                <Button size="large" onClick={() => setCurrentStep(1)}>
+                  返回修改
+                </Button>
+                <Button type="primary" size="large" onClick={handleCommit}>
+                  保存简历
+                </Button>
+              </Space>
+            </div>
+          )}
+        </Spin>
+      </Card>
+    </div>
+  )
+}
+
+export default AIGuidePage

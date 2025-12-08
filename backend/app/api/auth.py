@@ -1,46 +1,84 @@
-import datetime
-
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordRequestForm
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from datetime import timedelta
+from app.core.database import get_db
+from app.core.security import verify_password, get_password_hash, create_access_token
+from app.core.config import settings
+from app.models.user import User
+from app.schemas import (
+    UserRegisterRequest, UserLoginRequest, UserResponse,
+    UserLoginResponse, success_response, error_response, ErrorCode
+)
+from app.api.deps import get_current_user
 
-from ..core.security import create_access_token, hash_password, verify_password
-from ..db import models
-from ..api.deps import get_db
-from ..models.schemas import Token, User, UserCreate
-
-router = APIRouter(prefix="/api/auth", tags=["auth"])
+router = APIRouter()
 
 
-@router.post("/register", response_model=User)
-def register(payload: UserCreate, db: Session = Depends(get_db)):
-    exists = db.query(models.UserORM).filter(models.UserORM.email == payload.email).first()
-    if exists:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
-    now = datetime.datetime.utcnow()
-    user = models.UserORM(
-        email=payload.email,
-        name=payload.name or payload.email.split("@")[0],
-        password_hash=hash_password(payload.password),
-        created_at=now,
-        updated_at=now,
+@router.post("/register")
+async def register(request: UserRegisterRequest, db: Session = Depends(get_db)):
+    """
+    Register a new user account.
+    """
+    # Check if email already exists
+    existing_user = db.query(User).filter(User.email == request.email).first()
+    if existing_user:
+        return error_response(ErrorCode.VALIDATION_ERROR, "该邮箱已被注册")
+
+    # Create new user
+    user = User(
+        email=request.email,
+        password_hash=get_password_hash(request.password),
+        name=request.name
     )
     db.add(user)
     db.commit()
     db.refresh(user)
-    return User(**{
+
+    return success_response({
         "user_id": user.user_id,
         "email": user.email,
-        "name": user.name,
-        "created_at": user.created_at,
-        "updated_at": user.updated_at,
+        "name": user.name
     })
 
 
-@router.post("/login", response_model=Token)
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.query(models.UserORM).filter(models.UserORM.email == form_data.username).first()
-    if not user or not verify_password(form_data.password, user.password_hash):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Incorrect email or password")
-    token = create_access_token(subject=user.user_id)
-    return Token(access_token=token)
+@router.post("/login")
+async def login(request: UserLoginRequest, db: Session = Depends(get_db)):
+    """
+    Login and get access token.
+    """
+    # Find user by email
+    user = db.query(User).filter(User.email == request.email).first()
+    if not user:
+        return error_response(ErrorCode.VALIDATION_ERROR, "邮箱或密码错误")
+
+    # Verify password
+    if not verify_password(request.password, user.password_hash):
+        return error_response(ErrorCode.VALIDATION_ERROR, "邮箱或密码错误")
+
+    # Create access token
+    access_token = create_access_token(
+        data={"sub": user.user_id},
+        expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
+
+    return success_response({
+        "user_id": user.user_id,
+        "email": user.email,
+        "name": user.name,
+        "access_token": access_token,
+        "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    })
+
+
+@router.get("/me")
+async def get_me(current_user: User = Depends(get_current_user)):
+    """
+    Get current logged-in user information.
+    """
+    return success_response({
+        "user_id": current_user.user_id,
+        "email": current_user.email,
+        "name": current_user.name,
+        "preferences": current_user.preferences,
+        "created_at": current_user.created_at.isoformat() if current_user.created_at else None
+    })

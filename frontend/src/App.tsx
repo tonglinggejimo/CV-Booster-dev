@@ -1,87 +1,77 @@
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import LoginPage from './pages/LoginPage'
-import ProfilesPage from './pages/ProfilesPage'
-import IntakePage from './pages/IntakePage'
-import ProfileDetailPage from './pages/ProfileDetailPage'
-import TemplatesPage from './pages/TemplatesPage'
-import { AuthProvider, useAuth } from './lib/useAuth'
+import { Routes, Route, Navigate } from 'react-router-dom'
+import { useAuth } from './store/AuthContext'
+import MainLayout from './components/Layout/MainLayout'
+import LoginPage from './pages/Login'
+import RegisterPage from './pages/Register'
+import ResumeListPage from './pages/ResumeList'
+import ResumeEditPage from './pages/ResumeEdit'
+import ResumePreviewPage from './pages/ResumePreview'
+import TemplatesPage from './pages/Templates'
+import AIGuidePage from './pages/AIGuide'
 
-const Header = () => {
-  const { user, logout } = useAuth()
-  const location = useLocation()
-  return (
-    <div className="header">
-      <div>
-        <strong>CV-Booster</strong>
-        <nav style={{ display: 'inline-block', marginLeft: 16 }}>
-          <Link to="/profiles">简历列表</Link>
-          <Link to="/intake">AI 引导</Link>
-          <Link to="/templates">模板</Link>
-        </nav>
-      </div>
-      <div className="small">
-        {user ? (
-          <>
-            {user.email} <button className="button secondary" onClick={logout} style={{ marginLeft: 8 }}>退出</button>
-          </>
-        ) : (
-          location.pathname !== '/login' && <Link to="/login">登录/注册</Link>
-        )}
-      </div>
-    </div>
-  )
-}
+// Protected route wrapper
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, loading } = useAuth()
 
-const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { token, ready } = useAuth()
-  const location = useLocation()
-  if (!ready) return <div className="card">加载中...</div>
-  if (!token) return <Navigate to="/login" state={{ from: location }} replace />
+  if (loading) {
+    return <div className="loading-container">加载中...</div>
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
+
   return <>{children}</>
 }
 
-export default function App() {
+// Public route wrapper (redirect to home if authenticated)
+function PublicRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, loading } = useAuth()
+
+  if (loading) {
+    return <div className="loading-container">加载中...</div>
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/resume" replace />
+  }
+
+  return <>{children}</>
+}
+
+function App() {
   return (
-    <AuthProvider>
-      <div className="app-shell">
-        <Header />
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            path="/profiles"
-            element={
-              <RequireAuth>
-                <ProfilesPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/intake"
-            element={
-              <RequireAuth>
-                <IntakePage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/profiles/:profileId"
-            element={
-              <RequireAuth>
-                <ProfileDetailPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/templates"
-            element={
-              <RequireAuth>
-                <TemplatesPage />
-              </RequireAuth>
-            }
-          />
-          <Route path="*" element={<Navigate to="/profiles" />} />
-        </Routes>
-      </div>
-    </AuthProvider>
+    <Routes>
+      {/* Public routes */}
+      <Route path="/login" element={
+        <PublicRoute>
+          <LoginPage />
+        </PublicRoute>
+      } />
+      <Route path="/register" element={
+        <PublicRoute>
+          <RegisterPage />
+        </PublicRoute>
+      } />
+
+      {/* Protected routes */}
+      <Route path="/" element={
+        <ProtectedRoute>
+          <MainLayout />
+        </ProtectedRoute>
+      }>
+        <Route index element={<Navigate to="/resume" replace />} />
+        <Route path="resume" element={<ResumeListPage />} />
+        <Route path="resume/new" element={<AIGuidePage />} />
+        <Route path="resume/edit/:profileId" element={<ResumeEditPage />} />
+        <Route path="resume/preview/:docId" element={<ResumePreviewPage />} />
+        <Route path="templates" element={<TemplatesPage />} />
+      </Route>
+
+      {/* Catch all */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
+
+export default App

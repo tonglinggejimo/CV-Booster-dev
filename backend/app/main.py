@@ -1,41 +1,195 @@
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+import logging
+import time
+import os
 
-from .api import auth, resume, templates, user
-from .core.config import settings
-from .db.bootstrap import seed_templates
-from .db.models import Base
-from .db.session import engine, get_session
+from app.core.config import settings
+from app.core.database import init_db
+from app.api import auth_router, resume_router, template_router, document_router, llm_router
 
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger(__name__)
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Create tables
-    Base.metadata.create_all(bind=engine)
-    # Seed templates
-    with get_session() as session:
-        seed_templates(session)
-    yield
+# Create FastAPI application
+app = FastAPI(
+    title=settings.APP_NAME,
+    version=settings.APP_VERSION,
+    description="AI-powered resume generation platform API",
+    docs_url="/docs" if settings.DEBUG else None,
+    redoc_url="/redoc" if settings.DEBUG else None
+)
 
-
-app = FastAPI(title=settings.app_name, lifespan=lifespan)
-
+# CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],  # In production, specify allowed origins
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(auth.router)
-app.include_router(user.router)
-app.include_router(resume.router)
-app.include_router(templates.router)
+
+# Request logging middleware
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start_time = time.time()
+    response = await call_next(request)
+    process_time = time.time() - start_time
+
+    logger.info(
+        f"{request.method} {request.url.path} - "
+        f"Status: {response.status_code} - "
+        f"Time: {process_time:.3f}s"
+    )
+    return response
 
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
+# Global exception handler
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Unhandled exception: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "code": 5000,
+            "message": "服务器内部错误",
+            "data": None
+        }
+    )
+
+
+# Include API routers
+app.include_router(auth_router, prefix="/api/auth", tags=["Authentication"])
+app.include_router(resume_router, prefix="/api/resume", tags=["Resume"])
+app.include_router(llm_router, prefix="/api/resume", tags=["LLM Guidance"])
+app.include_router(template_router, prefix="/api/templates", tags=["Templates"])
+app.include_router(document_router, prefix="/api/resume", tags=["Documents"])
+
+
+# Health check endpoint
+@app.get("/api/health", tags=["Health"])
+async def health_check():
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "status": "healthy",
+            "version": settings.APP_VERSION
+        }
+    }
+
+
+# User info endpoint (alias for /api/auth/me)
+@app.get("/api/user/me", tags=["User"])
+async def get_user_me(request: Request):
+    from app.api.deps import get_current_user
+    user = await get_current_user(request)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "user_id": user.user_id,
+            "email": user.email,
+            "name": user.name,
+            "preferences": user.preferences,
+            "created_at": user.created_at.isoformat() if user.created_at else None
+        }
+    }
+
+
+# Mount static files for PDF downloads
+if os.path.exists(settings.PDF_OUTPUT_DIR):
+    app.mount("/api/files", StaticFiles(directory=settings.PDF_OUTPUT_DIR), name="files")
+
+
+# Startup event
+@app.on_event("startup")
+async def startup_event():
+    logger.info("Starting up application...")
+    init_db()
+    logger.info("Database initialized")
+
+    # Initialize default templates
+    from app.core.database import SessionLocal
+    from app.models.template import Template, TemplateStatus
+
+    db = SessionLocal()
+    try:
+        # Check if templates exist
+        existing = db.query(Template).first()
+        if not existing:
+            # Create default templates
+            default_templates = [
+                Template(
+                    template_id="tpl_minimal",
+                    name="极简专业版",
+                    description="简洁清晰的专业简历模板，适合社招和技术岗位",
+                    supported_language="zh-CN",
+                    tags=["professional", "tech", "social_hiring"],
+                    status=TemplateStatus.ONLINE
+                ),
+                Template(
+                    template_id="tpl_campus",
+                    name="校园求职版",
+                    description="突出教育背景和项目经历，适合应届毕业生",
+                    supported_language="zh-CN",
+                    tags=["campus", "student", "fresh_graduate"],
+                    status=TemplateStatus.ONLINE
+                ),
+                Template(
+                    template_id="tpl_english",
+                    name="English Professional",
+                    description="Professional English resume template for international positions",
+                    supported_language="en-US",
+                    tags=["english", "international", "professional"],
+                    status=TemplateStatus.ONLINE
+                ),
+                Template(
+                    template_id="tpl_modern",
+                    name="现代科技版",
+                    description="现代设计风格，适合互联网和科技行业",
+                    supported_language="multi",
+                    tags=["modern", "tech", "design"],
+                    status=TemplateStatus.ONLINE
+                ),
+                Template(
+                    template_id="tpl_creative",
+                    name="创意设计版",
+                    description="独特的视觉设计，适合设计和创意岗位",
+                    supported_language="multi",
+                    tags=["creative", "design", "artistic"],
+                    status=TemplateStatus.ONLINE
+                )
+            ]
+
+            for tpl in default_templates:
+                db.add(tpl)
+            db.commit()
+            logger.info("Default templates created")
+    finally:
+        db.close()
+
+    logger.info("Application startup complete")
+
+
+# Shutdown event
+@app.on_event("shutdown")
+async def shutdown_event():
+    logger.info("Shutting down application...")
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "main:app",
+        host=settings.HOST,
+        port=settings.PORT,
+        reload=settings.DEBUG
+    )
