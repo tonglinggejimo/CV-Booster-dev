@@ -140,7 +140,7 @@ export const llmApi = {
       session_id: string
       structured_data_draft: any
       missing_questions: any[]
-    }>>('/resume/intake', data),
+    }>>('/resume/intake', { request: data }),
 
   answer: (data: {
     session_id: string
