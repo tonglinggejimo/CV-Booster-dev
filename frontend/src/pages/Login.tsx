@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Form, Input, Button, message } from 'antd'
 import { MailOutlined, LockOutlined } from '@ant-design/icons'
 import { useAuth } from '../store/AuthContext'
+import { authLogger } from '../utils/logger'
 
 function LoginPage() {
   const [loading, setLoading] = useState(false)
@@ -10,12 +11,15 @@ function LoginPage() {
   const { login } = useAuth()
 
   const onFinish = async (values: { email: string; password: string }) => {
+    authLogger.info('Login attempt', { email: values.email })
     setLoading(true)
     try {
       await login(values.email, values.password)
+      authLogger.info('Login successful', { email: values.email })
       message.success('登录成功')
       navigate('/resume')
     } catch (error: any) {
+      authLogger.error('Login failed', { email: values.email, error: error.message })
       // Error handled by API interceptor
     } finally {
       setLoading(false)

@@ -13,6 +13,7 @@ import {
 } from 'antd'
 import { RobotOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import { llmApi } from '../services/api'
+import { llmLogger } from '../utils/logger'
 
 const { TextArea } = Input
 const { Option } = Select
@@ -43,6 +44,12 @@ function AIGuidePage() {
     target_position?: string
     target_industry?: string
   }) => {
+    llmLogger.info('Starting intake', {
+      textLength: values.raw_text.length,
+      targetPosition: values.target_position,
+      targetIndustry: values.target_industry,
+    })
+
     setLoading(true)
     try {
       const response = await llmApi.intake({
@@ -53,16 +60,23 @@ function AIGuidePage() {
       })
 
       const { session_id, structured_data_draft, missing_questions } = response.data.data
+      llmLogger.info('Intake complete', {
+        sessionId: session_id,
+        questionsCount: missing_questions.length,
+      })
+
       setSessionId(session_id)
       setStructuredData(structured_data_draft)
       setMissingQuestions(missing_questions)
       setCurrentStep(1)
 
       if (missing_questions.length === 0) {
+        llmLogger.info('No questions needed, moving to complete')
         setIsComplete(true)
         setCurrentStep(2)
       }
     } catch (error) {
+      llmLogger.error('Intake failed', error)
       // Error handled by interceptor
     } finally {
       setLoading(false)
@@ -78,9 +92,17 @@ function AIGuidePage() {
     )
 
     if (missingAnswers.length > 0) {
+      llmLogger.warn('Missing required answers', {
+        missingFields: missingAnswers.map((q) => q.field_path),
+      })
       message.error('请填写所有必填项')
       return
     }
+
+    llmLogger.info('Submitting answers', {
+      sessionId: sessionId,
+      answersCount: Object.keys(answers).length,
+    })
 
     setLoading(true)
     try {
@@ -95,6 +117,11 @@ function AIGuidePage() {
       })
 
       const { structured_data, missing_questions, is_complete } = response.data.data
+      llmLogger.info('Answers processed', {
+        isComplete: is_complete,
+        newQuestionsCount: missing_questions.length,
+      })
+
       setStructuredData(structured_data)
       setMissingQuestions(missing_questions)
       setAnswers({})
@@ -104,6 +131,7 @@ function AIGuidePage() {
         setCurrentStep(2)
       }
     } catch (error) {
+      llmLogger.error('Answer submission failed', error)
       // Error handled by interceptor
     } finally {
       setLoading(false)
@@ -112,15 +140,25 @@ function AIGuidePage() {
 
   // Step 3: Commit and save
   const handleCommit = async () => {
+    const title = form.getFieldValue('title') || 'AI生成的简历'
+    llmLogger.info('Committing session', {
+      sessionId: sessionId,
+      title: title,
+    })
+
     setLoading(true)
     try {
-      const title = form.getFieldValue('title') || 'AI生成的简历'
       const response = await llmApi.commit(sessionId, { title })
       const { profile_id } = response.data.data
+
+      llmLogger.info('Session committed successfully', {
+        profileId: profile_id,
+      })
 
       message.success('简历创建成功')
       navigate(`/resume/edit/${profile_id}`)
     } catch (error) {
+      llmLogger.error('Commit failed', error)
       // Error handled by interceptor
     } finally {
       setLoading(false)

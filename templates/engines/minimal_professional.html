@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ profile.basic_info.full_name or '简历' }} - 简历</title>
+  <style>
+    /* ==========================================================================
+       极简专业版 - Minimal Professional Template
+       设计理念：简洁大方，突出内容，适合社招和技术岗位
+       ========================================================================== */
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    @page {
+      size: A4;
+      margin: 12mm 15mm;
+    }
+
+    body {
+      font-family: "Source Han Sans SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 10pt;
+      line-height: 1.6;
+      color: #1a1a1a;
+      background: #fff;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .resume-container {
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 0;
+    }
+
+    /* Header Section */
+    .header {
+      text-align: center;
+      padding-bottom: 16pt;
+      margin-bottom: 16pt;
+      border-bottom: 2px solid #1a1a1a;
+    }
+
+    .name {
+      font-size: 24pt;
+      font-weight: 700;
+      letter-spacing: 2pt;
+      margin-bottom: 8pt;
+      color: #1a1a1a;
+    }
+
+    .title {
+      font-size: 11pt;
+      color: #666;
+      margin-bottom: 10pt;
+    }
+
+    .contact-info {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16pt;
+      font-size: 9pt;
+      color: #444;
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 4pt;
+    }
+
+    .contact-item::before {
+      content: "";
+      display: inline-block;
+      width: 4pt;
+      height: 4pt;
+      background: #1a1a1a;
+      border-radius: 50%;
+    }
+
+    .contact-item:first-child::before {
+      display: none;
+    }
+
+    /* Section Styles */
+    .section {
+      margin-bottom: 14pt;
+    }
+
+    .section-title {
+      font-size: 11pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1pt;
+      color: #1a1a1a;
+      padding-bottom: 4pt;
+      margin-bottom: 10pt;
+      border-bottom: 1px solid #ddd;
+    }
+
+    /* Summary */
+    .summary-text {
+      font-size: 10pt;
+      line-height: 1.7;
+      color: #333;
+      text-align: justify;
+    }
+
+    /* Entry (Experience, Education, Project) */
+    .entry {
+      margin-bottom: 12pt;
+      page-break-inside: avoid;
+    }
+
+    .entry:last-child {
+      margin-bottom: 0;
+    }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4pt;
+    }
+
+    .entry-title {
+      font-size: 10.5pt;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    .entry-subtitle {
+      font-size: 10pt;
+      color: #444;
+    }
+
+    .entry-date {
+      font-size: 9pt;
+      color: #666;
+      white-space: nowrap;
+    }
+
+    .entry-meta {
+      font-size: 9pt;
+      color: #666;
+      margin-bottom: 4pt;
+    }
+
+    .entry-description {
+      font-size: 9.5pt;
+      line-height: 1.6;
+      color: #333;
+    }
+
+    .entry-description ul {
+      margin: 0;
+      padding-left: 14pt;
+    }
+
+    .entry-description li {
+      margin-bottom: 2pt;
+    }
+
+    /* Skills */
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6pt 24pt;
+    }
+
+    .skill-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9.5pt;
+      padding: 4pt 0;
+      border-bottom: 1px dotted #e0e0e0;
+    }
+
+    .skill-name {
+      font-weight: 500;
+      color: #1a1a1a;
+    }
+
+    .skill-level {
+      font-size: 9pt;
+      color: #666;
+    }
+
+    /* Certificates & Achievements */
+    .list-item {
+      font-size: 9.5pt;
+      color: #333;
+      padding: 3pt 0;
+      padding-left: 12pt;
+      position: relative;
+    }
+
+    .list-item::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: #1a1a1a;
+    }
+
+    /* Links */
+    a {
+      color: #1a1a1a;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        font-size: 10pt;
+      }
+
+      .resume-container {
+        max-width: none;
+      }
+
+      .section {
+        page-break-inside: avoid;
+      }
+
+      .entry {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="resume-container">
+    <!-- Header -->
+    <header class="header">
+      <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
+      {% if profile.target_position %}
+      <div class="title">{{ profile.target_position }}</div>
+      {% endif %}
+      <div class="contact-info">
+        {% if profile.basic_info.phone %}
+        <span class="contact-item">{{ profile.basic_info.phone }}</span>
+        {% endif %}
+        {% if profile.basic_info.email %}
+        <span class="contact-item">{{ profile.basic_info.email }}</span>
+        {% endif %}
+        {% if profile.basic_info.location %}
+        <span class="contact-item">{{ profile.basic_info.location }}</span>
+        {% endif %}
+        {% if profile.basic_info.github %}
+        <span class="contact-item">GitHub: {{ profile.basic_info.github }}</span>
+        {% endif %}
+        {% if profile.basic_info.website %}
+        <span class="contact-item">{{ profile.basic_info.website }}</span>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Summary -->
+    {% if profile.summary %}
+    <section class="section">
+      <h2 class="section-title">个人简介</h2>
+      <p class="summary-text">{{ profile.summary }}</p>
+    </section>
+    {% endif %}
+
+    <!-- Work Experience -->
+    {% if profile.experience_list and profile.experience_list|length > 0 %}
+    <section class="section">
+      <h2 class="section-title">工作经历</h2>
+      {% for exp in profile.experience_list %}
+      <div class="entry">
+        <div class="entry-header">
+          <div>
+            <span class="entry-title">{{ exp.company_name or '' }}</span>
+            {% if exp.job_title %}
+            <span class="entry-subtitle"> · {{ exp.job_title }}</span>
+            {% endif %}
+          </div>
+          <span class="entry-date">
+            {{ exp.start_date or '' }}{% if exp.end_date %} - {{ exp.end_date }}{% elif exp.start_date %} - 至今{% endif %}
+          </span>
+        </div>
+        {% if exp.location %}
+        <div class="entry-meta">{{ exp.location }}</div>
+        {% endif %}
+        {% if exp.description %}
+        <div class="entry-description">
+          {% if exp.highlights and exp.highlights|length > 0 %}
+          <ul>
+            {% for highlight in exp.highlights %}
+            <li>{{ highlight }}</li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          {{ exp.description }}
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- Projects -->
+    {% if profile.project_list and profile.project_list|length > 0 %}
+    <section class="section">
+      <h2 class="section-title">项目经历</h2>
+      {% for proj in profile.project_list %}
+      <div class="entry">
+        <div class="entry-header">
+          <div>
+            <span class="entry-title">{{ proj.project_name or '' }}</span>
+            {% if proj.role %}
+            <span class="entry-subtitle"> · {{ proj.role }}</span>
+            {% endif %}
+          </div>
+          <span class="entry-date">
+            {{ proj.start_date or '' }}{% if proj.end_date %} - {{ proj.end_date }}{% endif %}
+          </span>
+        </div>
+        {% if proj.tech_stack %}
+        <div class="entry-meta">技术栈：{{ proj.tech_stack }}</div>
+        {% endif %}
+        {% if proj.description %}
+        <div class="entry-description">
+          {% if proj.achievements and proj.achievements|length > 0 %}
+          <ul>
+            {% for achievement in proj.achievements %}
+            <li>{{ achievement }}</li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          {{ proj.description }}
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- Education -->
+    {% if profile.education_list and profile.education_list|length > 0 %}
+    <section class="section">
+      <h2 class="section-title">教育背景</h2>
+      {% for edu in profile.education_list %}
+      <div class="entry">
+        <div class="entry-header">
+          <div>
+            <span class="entry-title">{{ edu.school_name or '' }}</span>
+            {% if edu.major %}
+            <span class="entry-subtitle"> · {{ edu.major }}</span>
+            {% endif %}
+          </div>
+          <span class="entry-date">
+            {{ edu.start_date or '' }}{% if edu.end_date %} - {{ edu.end_date }}{% endif %}
+          </span>
+        </div>
+        <div class="entry-meta">
+          {% if edu.degree %}{{ edu.degree }}{% endif %}
+          {% if edu.gpa %} | GPA: {{ edu.gpa }}{% endif %}
+        </div>
+        {% if edu.description %}
+        <div class="entry-description">{{ edu.description }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- Skills -->
+    {% if profile.skill_list and profile.skill_list|length > 0 %}
+    <section class="section">
+      <h2 class="section-title">专业技能</h2>
+      <div class="skills-grid">
+        {% for skill in profile.skill_list %}
+        <div class="skill-item">
+          <span class="skill-name">{{ skill.name or '' }}</span>
+          <span class="skill-level">
+            {% if skill.level %}{{ skill.level }}{% endif %}
+            {% if skill.years %} · {{ skill.years }}年{% endif %}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Certificates -->
+    {% if profile.certificate_list and profile.certificate_list|length > 0 %}
+    <section class="section">
+      <h2 class="section-title">证书资质</h2>
+      {% for cert in profile.certificate_list %}
+      <div class="list-item">
+        {{ cert.name or '' }}
+        {% if cert.issuer %} - {{ cert.issuer }}{% endif %}
+        {% if cert.date %} ({{ cert.date }}){% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- Achievements -->
+    {% if profile.achievement_list and profile.achievement_list|length > 0 %}
+    <section class="section">
+      <h2 class="section-title">荣誉奖项</h2>
+      {% for achievement in profile.achievement_list %}
+      <div class="list-item">
+        {{ achievement.title or achievement }}
+        {% if achievement.date %} ({{ achievement.date }}){% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </div>
+</body>
+</html>

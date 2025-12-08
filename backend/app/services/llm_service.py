@@ -1,8 +1,12 @@
 import httpx
 import json
 import uuid
+import time
 from typing import Optional, Dict, Any
 from app.core.config import settings
+from app.core.logging import get_logger, llm_logger
+
+logger = get_logger(__name__)
 
 
 class LLMService:
@@ -14,11 +18,23 @@ class LLMService:
         self.model = settings.LLM_MODEL
         self.timeout = settings.LLM_TIMEOUT
 
-    async def _call_llm(self, messages: list, temperature: float = 0.2) -> Dict[str, Any]:
+    async def _call_llm(self, messages: list, temperature: float = 0.2, request_id: str = None) -> Dict[str, Any]:
         """Make a call to the LLM API."""
+        request_id = request_id or str(uuid.uuid4())[:8]
+        start_time = time.time()
+
         if not self.api_key:
             # Return mock response for development
+            llm_logger.log_mock(request_id, "no API key configured")
             return await self._mock_llm_response(messages)
+
+        # Log request
+        prompt_preview = messages[-1]["content"] if messages else ""
+        llm_logger.log_request(
+            request_id=request_id,
+            model=self.model,
+            prompt_preview=prompt_preview
+        )
 
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -44,11 +60,36 @@ class LLMService:
                 result = response.json()
 
                 content = result["choices"][0]["message"]["content"]
+                duration_ms = (time.time() - start_time) * 1000
+
+                # Log success
+                tokens_used = result.get("usage", {}).get("total_tokens")
+                llm_logger.log_response(
+                    request_id=request_id,
+                    success=True,
+                    duration_ms=duration_ms,
+                    tokens_used=tokens_used
+                )
+
                 return {"success": True, "content": content}
 
         except httpx.TimeoutException:
+            duration_ms = (time.time() - start_time) * 1000
+            llm_logger.log_response(
+                request_id=request_id,
+                success=False,
+                duration_ms=duration_ms,
+                error="Timeout"
+            )
             return {"success": False, "error_code": "LLM_TIMEOUT", "error_message": "AI响应超时"}
         except Exception as e:
+            duration_ms = (time.time() - start_time) * 1000
+            llm_logger.log_response(
+                request_id=request_id,
+                success=False,
+                duration_ms=duration_ms,
+                error=str(e)
+            )
             return {"success": False, "error_code": "LLM_ERROR", "error_message": str(e)}
 
     async def _mock_llm_response(self, messages: list) -> Dict[str, Any]:

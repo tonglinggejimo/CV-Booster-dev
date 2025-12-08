@@ -2,20 +2,22 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-import logging
+from fastapi.exceptions import RequestValidationError
 import time
 import os
 
 from app.core.config import settings
+from app.core.logging import setup_logging, get_logger, request_logger
 from app.core.database import init_db
 from app.api import auth_router, resume_router, template_router, document_router, llm_router
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+# Setup logging
+setup_logging(
+    log_level="DEBUG" if settings.DEBUG else "INFO",
+    log_file="logs/app.log" if not settings.DEBUG else None,
+    enable_console=True
 )
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 # Create FastAPI application
 app = FastAPI(
@@ -40,14 +42,32 @@ app.add_middleware(
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
     start_time = time.time()
-    response = await call_next(request)
-    process_time = time.time() - start_time
 
-    logger.info(
-        f"{request.method} {request.url.path} - "
-        f"Status: {response.status_code} - "
-        f"Time: {process_time:.3f}s"
+    # Log incoming request
+    user_id = None
+    auth_header = request.headers.get("Authorization")
+    if auth_header and auth_header.startswith("Bearer "):
+        # Extract user info from token if possible (simplified)
+        user_id = "authenticated"
+
+    request_logger.log_request(
+        method=request.method,
+        path=request.url.path,
+        user_id=user_id,
+        query_params=dict(request.query_params) if request.query_params else None
     )
+
+    response = await call_next(request)
+    process_time = (time.time() - start_time) * 1000  # Convert to ms
+
+    # Log response
+    request_logger.log_response(
+        method=request.method,
+        path=request.url.path,
+        status_code=response.status_code,
+        duration_ms=process_time
+    )
+
     return response
 
 
@@ -61,6 +81,29 @@ async def global_exception_handler(request: Request, exc: Exception):
             "code": 5000,
             "message": "服务器内部错误",
             "data": None
+        }
+    )
+
+
+# Validation error handler for better error messages
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    errors = exc.errors()
+    error_messages = []
+    for error in errors:
+        loc = " -> ".join(str(l) for l in error["loc"])
+        msg = error["msg"]
+        error_messages.append(f"{loc}: {msg}")
+
+    detail_message = "; ".join(error_messages)
+    logger.warning(f"Validation error at {request.url.path}: {detail_message}")
+
+    return JSONResponse(
+        status_code=422,
+        content={
+            "code": 1001,
+            "message": f"数据验证失败: {detail_message}",
+            "data": {"errors": errors}
         }
     )
 

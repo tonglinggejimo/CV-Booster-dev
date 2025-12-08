@@ -1,2 +1,11 @@
 .DS_Store
 AGENTS.md
+CLAUDE.md
+.claude
+backend/.env
+backend/app/__pycache__
+backend/app/api/__pycache__
+backend/app/core/__pycache__
+backend/app/models/__pycache__
+backend/app/schemas/__pycache__
+backend/app/services/__pycache__

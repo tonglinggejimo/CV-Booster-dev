@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ profile.basic_info.full_name or 'Resume' }}</title>
+  <style>
+    /* ==========================================================================
+       创意设计版 - Creative Design Template
+       设计理念：艺术感、独特布局、适合设计师和创意岗位
+       ========================================================================== */
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    @page {
+      size: A4;
+      margin: 0;
+    }
+
+    body {
+      font-family: "Helvetica Neue", "Source Han Sans SC", "Noto Sans SC", sans-serif;
+      font-size: 10pt;
+      line-height: 1.5;
+      color: #2d2d2d;
+      background: #fff;
+    }
+
+    .resume-container {
+      max-width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Decorative Elements */
+    .deco-circle {
+      position: absolute;
+      border-radius: 50%;
+      z-index: 0;
+    }
+
+    .deco-circle-1 {
+      width: 180pt;
+      height: 180pt;
+      background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+      top: -60pt;
+      right: -60pt;
+      opacity: 0.15;
+    }
+
+    .deco-circle-2 {
+      width: 120pt;
+      height: 120pt;
+      background: linear-gradient(135deg, #5f27cd 0%, #48dbfb 100%);
+      bottom: 40pt;
+      left: -40pt;
+      opacity: 0.1;
+    }
+
+    .deco-line {
+      position: absolute;
+      width: 3pt;
+      height: 100%;
+      left: 72mm;
+      top: 0;
+      background: linear-gradient(180deg, #ff6b6b 0%, #feca57 50%, #48dbfb 100%);
+      opacity: 0.6;
+    }
+
+    /* Header */
+    .header {
+      position: relative;
+      z-index: 1;
+      padding: 32pt 24pt 24pt;
+      display: grid;
+      grid-template-columns: 60mm 1fr;
+      gap: 24pt;
+    }
+
+    .header-left {
+      text-align: center;
+    }
+
+    .avatar-frame {
+      width: 90pt;
+      height: 90pt;
+      margin: 0 auto 12pt;
+      position: relative;
+    }
+
+    .avatar-frame::before {
+      content: "";
+      position: absolute;
+      inset: -4pt;
+      background: linear-gradient(135deg, #ff6b6b 0%, #feca57 50%, #48dbfb 100%);
+      border-radius: 50%;
+      z-index: -1;
+    }
+
+    .avatar {
+      width: 100%;
+      height: 100%;
+      background: #f5f5f5;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36pt;
+      font-weight: 700;
+      color: #ff6b6b;
+      text-transform: uppercase;
+      border: 3pt solid #fff;
+    }
+
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .name {
+      font-size: 28pt;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 4pt;
+      letter-spacing: -0.5pt;
+    }
+
+    .title {
+      font-size: 12pt;
+      color: #666;
+      font-weight: 500;
+      margin-bottom: 12pt;
+    }
+
+    .contact-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12pt;
+    }
+
+    .contact-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6pt;
+      font-size: 8.5pt;
+      background: #f8f8f8;
+      padding: 4pt 10pt;
+      border-radius: 20pt;
+      color: #555;
+    }
+
+    .contact-chip-icon {
+      font-size: 10pt;
+    }
+
+    /* Main Content */
+    .main-content {
+      position: relative;
+      z-index: 1;
+      padding: 0 24pt 24pt;
+      display: grid;
+      grid-template-columns: 60mm 1fr;
+      gap: 24pt;
+    }
+
+    /* Left Column */
+    .left-column {
+      /* Skills, etc */
+    }
+
+    .sidebar-section {
+      margin-bottom: 20pt;
+    }
+
+    .sidebar-title {
+      font-size: 9pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2pt;
+      color: #ff6b6b;
+      margin-bottom: 12pt;
+      position: relative;
+      padding-bottom: 6pt;
+    }
+
+    .sidebar-title::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 24pt;
+      height: 2pt;
+      background: linear-gradient(90deg, #ff6b6b, #feca57);
+      border-radius: 1pt;
+    }
+
+    /* Skill Bars */
+    .skill-item {
+      margin-bottom: 10pt;
+    }
+
+    .skill-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4pt;
+    }
+
+    .skill-name {
+      font-size: 9pt;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .skill-level {
+      font-size: 8pt;
+      color: #888;
+    }
+
+    .skill-bar {
+      height: 4pt;
+      background: #eee;
+      border-radius: 2pt;
+      overflow: hidden;
+    }
+
+    .skill-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff6b6b, #feca57);
+      border-radius: 2pt;
+    }
+
+    /* Interest Tags */
+    .interest-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6pt;
+    }
+
+    .interest-tag {
+      font-size: 8pt;
+      background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+      color: #fff;
+      padding: 4pt 10pt;
+      border-radius: 12pt;
+    }
+
+    /* Right Column */
+    .right-column {
+      /* Main content */
+    }
+
+    .section {
+      margin-bottom: 18pt;
+    }
+
+    .section-title {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #2d2d2d;
+      margin-bottom: 12pt;
+      display: flex;
+      align-items: center;
+      gap: 8pt;
+    }
+
+    .section-title::before {
+      content: "";
+      width: 4pt;
+      height: 16pt;
+      background: linear-gradient(180deg, #ff6b6b, #feca57);
+      border-radius: 2pt;
+    }
+
+    /* Summary */
+    .summary-box {
+      background: linear-gradient(135deg, #fff5f5 0%, #fffbeb 100%);
+      padding: 14pt;
+      border-radius: 12pt;
+      font-size: 9.5pt;
+      line-height: 1.7;
+      color: #444;
+      border: 1px solid rgba(255, 107, 107, 0.2);
+    }
+
+    /* Entry Card */
+    .entry-card {
+      background: #fafafa;
+      border-radius: 10pt;
+      padding: 14pt;
+      margin-bottom: 12pt;
+      border-left: 3pt solid;
+      border-image: linear-gradient(180deg, #ff6b6b, #feca57) 1;
+      transition: transform 0.2s;
+    }
+
+    .entry-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6pt;
+    }
+
+    .entry-title {
+      font-size: 10.5pt;
+      font-weight: 700;
+      color: #2d2d2d;
+    }
+
+    .entry-subtitle {
+      font-size: 9pt;
+      color: #ff6b6b;
+      font-weight: 600;
+    }
+
+    .entry-date {
+      font-size: 8pt;
+      color: #888;
+      background: #fff;
+      padding: 3pt 8pt;
+      border-radius: 10pt;
+      white-space: nowrap;
+    }
+
+    .entry-description {
+      font-size: 9pt;
+      color: #555;
+      line-height: 1.6;
+    }
+
+    .entry-description ul {
+      margin: 0;
+      padding-left: 14pt;
+    }
+
+    .entry-description li {
+      margin-bottom: 2pt;
+    }
+
+    /* Tech Pills */
+    .tech-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4pt;
+      margin-top: 8pt;
+    }
+
+    .tech-pill {
+      font-size: 7.5pt;
+      background: #fff;
+      color: #ff6b6b;
+      padding: 2pt 8pt;
+      border-radius: 10pt;
+      border: 1px solid rgba(255, 107, 107, 0.3);
+    }
+
+    /* Education Highlight */
+    .edu-card {
+      background: linear-gradient(135deg, #5f27cd 0%, #48dbfb 100%);
+      color: #fff;
+      padding: 16pt;
+      border-radius: 12pt;
+      margin-bottom: 10pt;
+    }
+
+    .edu-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .edu-school {
+      font-size: 11pt;
+      font-weight: 700;
+      margin-bottom: 2pt;
+    }
+
+    .edu-degree {
+      font-size: 9pt;
+      opacity: 0.9;
+    }
+
+    .edu-meta {
+      font-size: 8pt;
+      opacity: 0.8;
+      margin-top: 6pt;
+    }
+
+    .edu-gpa {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      padding: 2pt 8pt;
+      border-radius: 10pt;
+      font-size: 8pt;
+      margin-top: 6pt;
+    }
+
+    /* Achievements */
+    .achievement-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8pt;
+      margin-bottom: 8pt;
+      font-size: 9pt;
+    }
+
+    .achievement-icon {
+      font-size: 12pt;
+      flex-shrink: 0;
+    }
+
+    .achievement-text {
+      color: #444;
+    }
+
+    /* Certificates */
+    .cert-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8pt;
+    }
+
+    .cert-item {
+      background: #f8f8f8;
+      padding: 10pt;
+      border-radius: 8pt;
+      font-size: 8.5pt;
+    }
+
+    .cert-name {
+      font-weight: 600;
+      color: #333;
+    }
+
+    .cert-date {
+      color: #888;
+      font-size: 8pt;
+    }
+
+    /* Print */
+    @media print {
+      .deco-circle,
+      .deco-line {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .section {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="resume-container">
+    <!-- Decorative Elements -->
+    <div class="deco-circle deco-circle-1"></div>
+    <div class="deco-circle deco-circle-2"></div>
+    <div class="deco-line"></div>
+
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <div class="avatar-frame">
+          <div class="avatar">
+            {{ (profile.basic_info.full_name or 'U')[0] }}
+          </div>
+        </div>
+      </div>
+      <div class="header-right">
+        <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
+        {% if profile.target_position %}
+        <div class="title">{{ profile.target_position }}</div>
+        {% endif %}
+        <div class="contact-row">
+          {% if profile.basic_info.email %}
+          <span class="contact-chip">
+            <span class="contact-chip-icon">✉</span>
+            {{ profile.basic_info.email }}
+          </span>
+          {% endif %}
+          {% if profile.basic_info.phone %}
+          <span class="contact-chip">
+            <span class="contact-chip-icon">📱</span>
+            {{ profile.basic_info.phone }}
+          </span>
+          {% endif %}
+          {% if profile.basic_info.location %}
+          <span class="contact-chip">
+            <span class="contact-chip-icon">📍</span>
+            {{ profile.basic_info.location }}
+          </span>
+          {% endif %}
+          {% if profile.basic_info.website or profile.basic_info.github %}
+          <span class="contact-chip">
+            <span class="contact-chip-icon">🔗</span>
+            {{ profile.basic_info.website or profile.basic_info.github }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Left Column -->
+      <div class="left-column">
+        <!-- Skills with Bars -->
+        {% if profile.skill_list and profile.skill_list|length > 0 %}
+        <div class="sidebar-section">
+          <h3 class="sidebar-title">{% if language == 'en-US' %}Skills{% else %}专业技能{% endif %}</h3>
+          {% for skill in profile.skill_list[:8] %}
+          <div class="skill-item">
+            <div class="skill-header">
+              <span class="skill-name">{{ skill.name }}</span>
+              <span class="skill-level">{{ skill.level or '' }}</span>
+            </div>
+            <div class="skill-bar">
+              <div class="skill-bar-fill" style="width: {% if skill.level == '精通' or skill.level == 'Expert' %}95%{% elif skill.level == '熟练' or skill.level == 'Advanced' %}80%{% elif skill.level == '熟悉' or skill.level == 'Intermediate' %}65%{% else %}50%{% endif %};"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Certificates -->
+        {% if profile.certificate_list and profile.certificate_list|length > 0 %}
+        <div class="sidebar-section">
+          <h3 class="sidebar-title">{% if language == 'en-US' %}Certs{% else %}证书{% endif %}</h3>
+          {% for cert in profile.certificate_list %}
+          <div class="achievement-item">
+            <span class="achievement-icon">📜</span>
+            <span class="achievement-text">{{ cert.name }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Interests / Hobbies -->
+        {% if profile.extra_sections and profile.extra_sections.interests %}
+        <div class="sidebar-section">
+          <h3 class="sidebar-title">{% if language == 'en-US' %}Interests{% else %}兴趣爱好{% endif %}</h3>
+          <div class="interest-tags">
+            {% for interest in profile.extra_sections.interests %}
+            <span class="interest-tag">{{ interest }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Right Column -->
+      <div class="right-column">
+        <!-- Summary -->
+        {% if profile.summary %}
+        <section class="section">
+          <h2 class="section-title">{% if language == 'en-US' %}About{% else %}关于我{% endif %}</h2>
+          <div class="summary-box">{{ profile.summary }}</div>
+        </section>
+        {% endif %}
+
+        <!-- Experience -->
+        {% if profile.experience_list and profile.experience_list|length > 0 %}
+        <section class="section">
+          <h2 class="section-title">{% if language == 'en-US' %}Experience{% else %}工作经历{% endif %}</h2>
+          {% for exp in profile.experience_list %}
+          <div class="entry-card">
+            <div class="entry-header">
+              <div>
+                <div class="entry-title">{{ exp.company_name or '' }}</div>
+                <div class="entry-subtitle">{{ exp.job_title or '' }}</div>
+              </div>
+              <span class="entry-date">{{ exp.start_date or '' }} - {{ exp.end_date or '至今' }}</span>
+            </div>
+            {% if exp.description %}
+            <div class="entry-description">
+              {% if exp.highlights and exp.highlights|length > 0 %}
+              <ul>
+                {% for highlight in exp.highlights %}
+                <li>{{ highlight }}</li>
+                {% endfor %}
+              </ul>
+              {% else %}
+              {{ exp.description }}
+              {% endif %}
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </section>
+        {% endif %}
+
+        <!-- Projects -->
+        {% if profile.project_list and profile.project_list|length > 0 %}
+        <section class="section">
+          <h2 class="section-title">{% if language == 'en-US' %}Projects{% else %}项目作品{% endif %}</h2>
+          {% for proj in profile.project_list %}
+          <div class="entry-card">
+            <div class="entry-header">
+              <div>
+                <div class="entry-title">{{ proj.project_name or '' }}</div>
+                {% if proj.role %}
+                <div class="entry-subtitle">{{ proj.role }}</div>
+                {% endif %}
+              </div>
+              {% if proj.start_date %}
+              <span class="entry-date">{{ proj.start_date }}{% if proj.end_date %} - {{ proj.end_date }}{% endif %}</span>
+              {% endif %}
+            </div>
+            {% if proj.description %}
+            <div class="entry-description">
+              {% if proj.achievements and proj.achievements|length > 0 %}
+              <ul>
+                {% for achievement in proj.achievements %}
+                <li>{{ achievement }}</li>
+                {% endfor %}
+              </ul>
+              {% else %}
+              {{ proj.description }}
+              {% endif %}
+            </div>
+            {% endif %}
+            {% if proj.tech_stack %}
+            <div class="tech-pills">
+              {% for tech in proj.tech_stack.split(',') %}
+              <span class="tech-pill">{{ tech.strip() }}</span>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </section>
+        {% endif %}
+
+        <!-- Education -->
+        {% if profile.education_list and profile.education_list|length > 0 %}
+        <section class="section">
+          <h2 class="section-title">{% if language == 'en-US' %}Education{% else %}教育背景{% endif %}</h2>
+          {% for edu in profile.education_list %}
+          <div class="edu-card">
+            <div class="edu-school">{{ edu.school_name or '' }}</div>
+            <div class="edu-degree">
+              {{ edu.degree or '' }}
+              {% if edu.major %} · {{ edu.major }}{% endif %}
+            </div>
+            <div class="edu-meta">{{ edu.start_date or '' }} - {{ edu.end_date or '' }}</div>
+            {% if edu.gpa %}
+            <span class="edu-gpa">GPA: {{ edu.gpa }}</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </section>
+        {% endif %}
+
+        <!-- Achievements -->
+        {% if profile.achievement_list and profile.achievement_list|length > 0 %}
+        <section class="section">
+          <h2 class="section-title">{% if language == 'en-US' %}Achievements{% else %}荣誉奖项{% endif %}</h2>
+          {% for achievement in profile.achievement_list %}
+          <div class="achievement-item">
+            <span class="achievement-icon">🏆</span>
+            <span class="achievement-text">{{ achievement.title or achievement }}</span>
+          </div>
+          {% endfor %}
+        </section>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</body>
+</html>
