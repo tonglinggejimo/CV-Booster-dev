@@ -3,6 +3,7 @@ AGENTS.md
 CLAUDE.md
 .claude
 backend/.env
+backend/venv
 backend/app/__pycache__
 backend/app/api/__pycache__
 backend/app/core/__pycache__

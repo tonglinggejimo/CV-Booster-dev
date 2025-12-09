@@ -201,12 +201,12 @@ export const resumeApi = {
     api.get<ApiResponse>(`/resume/profiles/${profileId}`),
 
   create: (data: any) =>
-    api.post<ApiResponse<{ profile_id: string }>>('/resume/profiles', data),
+    api.post<ApiResponse<{ profile_id: string }>>('/resume/profiles', { request: data }),
 
   update: (profileId: string, data: any) =>
     api.put<ApiResponse<{ profile_id: string; version: number }>>(
       `/resume/profiles/${profileId}`,
-      data
+      { request: data }
     ),
 
   delete: (profileId: string) =>
@@ -231,7 +231,7 @@ export const llmApi = {
       session_id: string
       structured_data_draft: any
       missing_questions: any[]
-    }>>('/resume/intake', { request: data }),
+    }>>('/resume/intake', { intake_data: data }),
 
   answer: (data: {
     session_id: string
@@ -242,12 +242,12 @@ export const llmApi = {
       structured_data: any
       missing_questions: any[]
       is_complete: boolean
-    }>>('/resume/answer', data),
+    }>>('/resume/answer', { answer_data: data }),
 
   commit: (sessionId: string, data: { title?: string }) =>
     api.post<ApiResponse<{ profile_id: string }>>(
       `/resume/session/${sessionId}/commit`,
-      data
+      { commit_data: data }
     ),
 }
 
@@ -267,7 +267,7 @@ export const documentApi = {
   generate: (data: { profile_id: string; template_id: string; options?: any }) =>
     api.post<ApiResponse<{ doc_id: string; preview_html: string }>>(
       '/resume/generate',
-      data
+      { request: data }
     ),
 
   get: (docId: string) =>
