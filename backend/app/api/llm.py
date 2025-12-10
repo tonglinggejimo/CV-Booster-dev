@@ -77,6 +77,7 @@ async def resume_intake(
 
     # Update session with extracted data
     data = extract_result.get("data", {})
+    print(data)
     session.structured_data = data.get("structured_data", {})
     session.missing_questions = data.get("missing_questions", [])
     session.step_index = 1
