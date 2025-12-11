@@ -76,9 +76,10 @@ async def resume_intake(
         )
 
     # Update session with extracted data
+    # LLM 直接返回简历结构化数据，不需要再从 structured_data 键中获取
     data = extract_result.get("data", {})
-    print(data)
-    session.structured_data = data.get("structured_data", {})
+    logger.debug(f"[Intake] LLM returned data: {data}")
+    session.structured_data = data
     session.missing_questions = data.get("missing_questions", [])
     session.step_index = 1
 
@@ -255,18 +256,42 @@ def _set_nested_value(data: dict, path: str, value: str):
 
 
 def _update_profile_from_data(profile: ResumeProfile, data: dict):
-    """Update a ResumeProfile from structured data dictionary."""
-    field_mappings = [
-        "basic_info", "summary", "education_list", "experience_list",
-        "project_list", "skill_list", "certificate_list",
-        "achievement_list", "extra_sections"
-    ]
+    """
+    Update a ResumeProfile from structured data dictionary.
+    Handles field name mapping between LLM response and database model.
+    """
+    # LLM 返回的字段名 -> 数据库字段名 的映射
+    field_mappings = {
+        "basic_info": "basic_info",
+        "summary": "summary",
+        "skills": "skill_list",              # LLM uses 'skills', DB uses 'skill_list'
+        "skill_list": "skill_list",          # 兼容两种格式
+        "work_experience": "experience_list", # LLM uses 'work_experience', DB uses 'experience_list'
+        "experience_list": "experience_list", # 兼容两种格式
+        "education": "education_list",        # LLM uses 'education', DB uses 'education_list'
+        "education_list": "education_list",   # 兼容两种格式
+        "project_experience": "project_list", # LLM uses 'project_experience', DB uses 'project_list'
+        "project_list": "project_list",       # 兼容两种格式
+        "certificate_list": "certificate_list",
+        "achievement_list": "achievement_list",
+        "extra_sections": "extra_sections",
+        "custom_sections": "extra_sections",  # LLM 可能用 custom_sections
+    }
 
-    for field in field_mappings:
-        if field in data:
-            setattr(profile, field, data[field])
+    for llm_field, db_field in field_mappings.items():
+        if llm_field in data:
+            setattr(profile, db_field, data[llm_field])
+            logger.debug(f"[Profile] Mapped {llm_field} -> {db_field}")
 
-    # Also update target fields if present
+    # 处理 target 字段（LLM 返回的可能在 target 对象里）
+    if "target" in data:
+        target = data["target"]
+        if target.get("position"):
+            profile.target_position = target["position"]
+        if target.get("industry"):
+            profile.target_industry = target["industry"]
+
+    # 也支持顶层的 target 字段
     if "target_position" in data:
         profile.target_position = data["target_position"]
     if "target_industry" in data:
