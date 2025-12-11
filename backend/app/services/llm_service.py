@@ -1,3 +1,10 @@
+import os
+
+TEMPLATE_PATH = os.path.join(os.path.dirname(__file__), "../core/resume_profile_template.json")
+
+def load_resume_template():
+    with open(TEMPLATE_PATH, "r", encoding="utf-8") as f:
+        return json.load(f)
 import httpx
 import json
 import uuid
@@ -161,50 +168,22 @@ class LLMService:
         existing_structured_data: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
-        Extract structured resume data from raw text.
+        Extract structured resume data from raw text, strictly following resume_profile_template.json structure.
         """
-        system_prompt = """你是一个资深的人力资源专家和简历顾问，擅长从非结构化文本中抽取求职简历信息，并提出缺失信息的问题来引导用户补全。
-你的输出**必须是符合 JSON 语法的字符串**，不能包含任何解释性文字或注释。
-所有字段名必须使用英文，字段结构必须符合下面给定的 schema 要求。"""
+        template = load_resume_template()
+        template_data = template.get("data", {})
 
-        user_prompt = f"""现在请根据用户提供的原始文本以及已有的结构化数据（如果有），抽取简历信息，并识别出缺失或不完整的信息。
-目标岗位：{target_position or '未指定'}
-目标行业：{target_industry or '未指定'}
-输出语言：{language}
+        system_prompt = (
+            "你是一个资深的人力资源专家和简历顾问，擅长从非结构化文本中抽取求职简历信息，并提出缺失信息的问题来引导用户补全。你的输出**必须是符合 JSON 语法的字符串**，不能包含任何解释性文字或注释。所有字段名必须使用英文，字段结构必须符合下面给定的 schema 要求。请根据用户输入的原始文本，严格按照如下 JSON 模板结构填充内容。"
+            "所有字段必须有值（如无则留空），结构必须完全符合模板。"
+        )
 
-### 结构化数据 schema（简化版）
-* basic_info: {{ full_name, email, phone, location, github, linkedin, website, current_company, current_title, years_of_experience }}
-* education_list: 数组，每项包含 {{ school_name, degree, major, start_date, end_date, location, gpa, description }}
-* experience_list: 数组，每项包含 {{ company_name, job_title, start_date, end_date, location, is_current, description, highlights }}
-* project_list: 数组，每项包含 {{ project_name, role, start_date, end_date, description, responsibilities, achievements, tech_stack }}
-* skill_list: 数组，每项包含 {{ name, level, years, keywords }}
-* summary: 个人简介字符串
-
-### 输入数据
-* raw_text: {raw_text}
-* existing_structured_data: {json.dumps(existing_structured_data, ensure_ascii=False) if existing_structured_data else 'null'}
-
-### 输出要求
-请输出一个 JSON，对象结构为：
-{{
-  "structured_data": {{ ... }},
-  "missing_questions": [
-    {{
-      "field_path": "basic_info.email",
-      "question": "请提供你的常用邮箱地址：",
-      "required": true,
-      "hint": "例如：example@xxx.com",
-      "field_type": "string"
-    }}
-  ],
-  "quality_score": 0.0,
-  "notes": ""
-}}
-
-* structured_data：请尽量填充完整
-* missing_questions：请使用 {language} 对用户提问，最多5个最重要的问题
-* quality_score：0 到 1 之间的小数
-* 不要输出任何额外文字或注释"""
+        user_prompt = (
+            f"请你根据下方原始文本内容，严格参考位于 backend/app/core/resume_profile_template.json 的 JSON 模板结构（文件路径：{TEMPLATE_PATH}），填充所有字段（如无内容请留空），并输出完整的JSON：\n"
+            f"原始文本：\n{raw_text}\n"
+            f"JSON模板结构：\n{json.dumps(template_data, ensure_ascii=False, indent=2)}\n"
+            "注意：字段结构必须与模板完全一致，不要添加或遗漏字段，不要输出任何解释性文字，只输出JSON。"
+        )
 
         messages = [
             {"role": "system", "content": system_prompt},
