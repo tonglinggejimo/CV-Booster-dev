@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Body
 from sqlalchemy.orm import Session
 from typing import Optional
 from app.core.database import get_db
@@ -72,7 +72,7 @@ document_router = APIRouter()
 
 @document_router.post("/generate")
 async def generate_document(
-    request: GenerateDocumentRequest,
+    request: GenerateDocumentRequest = Body(...),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):

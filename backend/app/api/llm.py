@@ -21,7 +21,7 @@ logger = get_logger(__name__)
 
 @router.post("/intake")
 async def resume_intake(
-    intake_data: ResumeIntakeRequest = Body(..., embed=False),
+    intake_data: ResumeIntakeRequest = Body(..., embed=True),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -76,26 +76,30 @@ async def resume_intake(
         )
 
     # Update session with extracted data
-    # LLM 直接返回简历结构化数据，不需要再从 structured_data 键中获取
+    # LLM 现在返回 { structured_data: {...}, missing_questions: [...] }
     data = extract_result.get("data", {})
-    logger.debug(f"[Intake] LLM returned data: {data}")
-    session.structured_data = data
-    session.missing_questions = data.get("missing_questions", [])
+    logger.debug(f"[Intake] LLM returned data keys: {data.keys()}")
+
+    structured_data = data.get("structured_data", data)  # 兼容两种格式
+    missing_questions = data.get("missing_questions", [])
+
+    session.structured_data = structured_data
+    session.missing_questions = missing_questions
     session.step_index = 1
 
     db.commit()
-    logger.info(f"[Intake] Extraction complete, {len(session.missing_questions)} questions generated")
+    logger.info(f"[Intake] Extraction complete, {len(missing_questions)} questions generated")
 
     return success_response({
         "session_id": session.session_id,
-        "structured_data_draft": session.structured_data,
-        "missing_questions": session.missing_questions
+        "structured_data_draft": structured_data,
+        "missing_questions": missing_questions
     })
 
 
 @router.post("/answer")
 async def submit_answers(
-    answer_data: ResumeAnswerRequest = Body(..., embed=False),
+    answer_data: ResumeAnswerRequest = Body(..., embed=True),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -163,7 +167,7 @@ async def submit_answers(
 @router.post("/session/{session_id}/commit")
 async def commit_session(
     session_id: str,
-    commit_data: SessionCommitRequest = Body(..., embed=False),
+    commit_data: SessionCommitRequest = Body(..., embed=True),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -220,21 +224,123 @@ async def commit_session(
     })
 
 
+@router.post("/optimize/{profile_id}")
+async def optimize_resume(
+    profile_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Use AI to optimize the resume content descriptions.
+    """
+    # Get profile
+    profile = db.query(ResumeProfile).filter(
+        ResumeProfile.profile_id == profile_id
+    ).first()
+
+    if not profile:
+        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
+
+    verify_resource_ownership(current_user, profile.user_id)
+
+    # Prepare current data for optimization
+    current_data = {
+        "summary": profile.summary or "",
+        "experience_list": profile.experience_list or [],
+        "project_list": profile.project_list or [],
+        "skill_list": profile.skill_list or [],
+        "education_list": profile.education_list or [],
+        "achievement_list": profile.achievement_list or [],
+    }
+
+    # Call LLM service to optimize
+    llm_service = LLMService()
+    optimize_result = await llm_service.optimize_resume_content(
+        request_id=str(uuid.uuid4()),
+        user_id=current_user.user_id,
+        language=profile.language or "zh-CN",
+        target_position=profile.target_position,
+        current_data=current_data
+    )
+
+    if not optimize_result.get("success"):
+        logger.error(f"[Optimize] LLM optimization failed: {optimize_result.get('error_message')}")
+        return error_response(
+            ErrorCode.LLM_ERROR,
+            optimize_result.get("error_message", "AI优化失败，请重试")
+        )
+
+    optimized_data = optimize_result.get("data", {})
+    logger.info(f"[Optimize] Optimization complete for profile {profile_id}")
+
+    # Update profile with optimized content
+    if optimized_data.get("summary"):
+        profile.summary = optimized_data["summary"]
+    if optimized_data.get("experience_list"):
+        profile.experience_list = optimized_data["experience_list"]
+    if optimized_data.get("project_list"):
+        profile.project_list = optimized_data["project_list"]
+    if optimized_data.get("skill_list"):
+        profile.skill_list = optimized_data["skill_list"]
+
+    profile.version += 1
+    db.commit()
+    db.refresh(profile)
+
+    return success_response({
+        "profile_id": profile.profile_id,
+        "optimized_data": optimized_data,
+        "version": profile.version
+    })
+
+
 def _set_nested_value(data: dict, path: str, value: str):
     """
     Set a value in a nested dictionary using dot notation path.
     Supports array notation like 'education_list[0].school_name'.
+    Also handles paths without index like 'education.school' by defaulting to first element.
     """
+    # Normalize field names: map LLM field names to DB field names
+    path_mapping = {
+        "education.": "education_list[0].",
+        "work_experience.": "experience_list[0].",
+        "project_experience.": "project_list[0].",
+        "skills.": "skill_list[0].",
+    }
+    for old_prefix, new_prefix in path_mapping.items():
+        if path.startswith(old_prefix):
+            path = new_prefix + path[len(old_prefix):]
+            break
+
+    # Also map individual field names within arrays
+    field_mapping = {
+        "school": "school_name",
+        "company": "company_name",
+        "position": "job_title",
+        "name": "project_name",  # for projects
+    }
+
     parts = path.replace("]", "").replace("[", ".").split(".")
 
     current = data
     for i, part in enumerate(parts[:-1]):
         if part.isdigit():
             idx = int(part)
-            while len(current) <= idx:
-                current.append({})
-            current = current[idx]
+            # Ensure current is a list
+            if isinstance(current, list):
+                while len(current) <= idx:
+                    current.append({})
+                current = current[idx]
+            else:
+                # current is not a list but we have an index - skip
+                continue
         else:
+            if isinstance(current, list):
+                # We're at a list but no index provided - use first element
+                if len(current) == 0:
+                    current.append({})
+                current = current[0]
+                # Now continue with the part
             if part not in current:
                 # Check if next part is a digit (array index)
                 next_part = parts[i + 1] if i + 1 < len(parts) else None
@@ -246,11 +352,22 @@ def _set_nested_value(data: dict, path: str, value: str):
 
     # Set the final value
     final_key = parts[-1]
+
+    # Map field name if needed
+    final_key = field_mapping.get(final_key, final_key)
+
+    if isinstance(current, list):
+        # We're at a list - use first element
+        if len(current) == 0:
+            current.append({})
+        current = current[0]
+
     if final_key.isdigit():
         idx = int(final_key)
-        while len(current) <= idx:
-            current.append({})
-        current[idx] = value
+        if isinstance(current, list):
+            while len(current) <= idx:
+                current.append({})
+            current[idx] = value
     else:
         current[final_key] = value
 
@@ -274,7 +391,29 @@ def _normalize_basic_info(data: dict) -> dict:
 
 def _normalize_education_list(data: dict) -> list:
     """Normalize education list to match expected schema."""
-    edu_list = data.get("education", []) or data.get("education_list", [])
+    # Get data from both possible field names and merge
+    edu_from_education = data.get("education", []) or []
+    edu_from_education_list = data.get("education_list", []) or []
+
+    # Merge: prefer education_list if it has more complete data
+    if edu_from_education_list and (not edu_from_education or
+        any(item.get("school_name") for item in edu_from_education_list)):
+        edu_list = edu_from_education_list
+    else:
+        edu_list = edu_from_education
+
+    # If education_list has data that education doesn't, merge them
+    if edu_from_education_list and edu_from_education:
+        # Check if education_list has fields that education lacks
+        for i, edu_item in enumerate(edu_from_education_list):
+            if i < len(edu_list):
+                # Merge fields from education_list into edu_list
+                for key, value in edu_item.items():
+                    if value and not edu_list[i].get(key):
+                        edu_list[i][key] = value
+            else:
+                edu_list.append(edu_item)
+
     normalized = []
 
     for edu in edu_list:
@@ -302,7 +441,27 @@ def _normalize_education_list(data: dict) -> list:
 
 def _normalize_experience_list(data: dict) -> list:
     """Normalize work experience list to match expected schema."""
-    exp_list = data.get("work_experience", []) or data.get("experience_list", [])
+    # Get data from both possible field names and merge
+    exp_from_work = data.get("work_experience", []) or []
+    exp_from_list = data.get("experience_list", []) or []
+
+    # Merge: prefer experience_list if it has more complete data
+    if exp_from_list and (not exp_from_work or
+        any(item.get("company_name") for item in exp_from_list)):
+        exp_list = exp_from_list
+    else:
+        exp_list = exp_from_work
+
+    # Merge fields if both exist
+    if exp_from_list and exp_from_work:
+        for i, exp_item in enumerate(exp_from_list):
+            if i < len(exp_list):
+                for key, value in exp_item.items():
+                    if value and not exp_list[i].get(key):
+                        exp_list[i][key] = value
+            else:
+                exp_list.append(exp_item)
+
     normalized = []
 
     for exp in exp_list:
@@ -329,7 +488,27 @@ def _normalize_experience_list(data: dict) -> list:
 
 def _normalize_project_list(data: dict) -> list:
     """Normalize project list to match expected schema."""
-    proj_list = data.get("project_experience", []) or data.get("project_list", [])
+    # Get data from both possible field names and merge
+    proj_from_experience = data.get("project_experience", []) or []
+    proj_from_list = data.get("project_list", []) or []
+
+    # Merge: prefer project_list if it has more complete data
+    if proj_from_list and (not proj_from_experience or
+        any(item.get("project_name") for item in proj_from_list)):
+        proj_list = proj_from_list
+    else:
+        proj_list = proj_from_experience
+
+    # Merge fields if both exist
+    if proj_from_list and proj_from_experience:
+        for i, proj_item in enumerate(proj_from_list):
+            if i < len(proj_list):
+                for key, value in proj_item.items():
+                    if value and not proj_list[i].get(key):
+                        proj_list[i][key] = value
+            else:
+                proj_list.append(proj_item)
+
     normalized = []
 
     for proj in proj_list:
@@ -355,7 +534,27 @@ def _normalize_project_list(data: dict) -> list:
 
 def _normalize_skill_list(data: dict) -> list:
     """Normalize skill list to match expected schema."""
-    skill_list = data.get("skills", []) or data.get("skill_list", [])
+    # Get data from both possible field names and merge
+    skill_from_skills = data.get("skills", []) or []
+    skill_from_list = data.get("skill_list", []) or []
+
+    # Merge: prefer skill_list if it has more complete data
+    if skill_from_list and (not skill_from_skills or
+        any(item.get("level") for item in skill_from_list)):
+        skill_list = skill_from_list
+    else:
+        skill_list = skill_from_skills
+
+    # Merge fields if both exist
+    if skill_from_list and skill_from_skills:
+        for i, skill_item in enumerate(skill_from_list):
+            if i < len(skill_list):
+                for key, value in skill_item.items():
+                    if value and not skill_list[i].get(key):
+                        skill_list[i][key] = value
+            else:
+                skill_list.append(skill_item)
+
     normalized = []
 
     for skill in skill_list:

@@ -251,6 +251,13 @@ export const llmApi = {
       `/resume/session/${sessionId}/commit`,
       { commit_data: data }
     ),
+
+  optimize: (profileId: string) =>
+    api.post<ApiResponse<{
+      profile_id: string
+      optimized_data: any
+      version: number
+    }>>(`/resume/optimize/${profileId}`, {}, { timeout: LLM_TIMEOUT }),
 }
 
 // Template APIs

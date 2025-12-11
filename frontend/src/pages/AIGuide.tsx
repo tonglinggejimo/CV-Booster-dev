@@ -257,53 +257,65 @@ function AIGuidePage() {
                 <div className="ai-banner-content">
                   <h3>请补充以下信息</h3>
                   <p>
-                    AI 已分析你的简历，请回答以下问题来完善简历内容。
+                    AI 已分析你的简历，以下问题可以帮助完善简历内容。你可以选择回答或跳过。
                   </p>
                 </div>
               </div>
 
-              <div className="questions-section">
-                {missingQuestions.map((question) => (
-                  <div key={question.field_path} className="question-item">
-                    <div className="question-label">
-                      {question.question}
-                      {question.required && (
-                        <span className="required">*</span>
+              {missingQuestions.length > 0 ? (
+                <div className="questions-section">
+                  {missingQuestions.map((question, index) => (
+                    <div key={question.field_path} className="question-item">
+                      <div className="question-label">
+                        <span className="question-number">{index + 1}.</span>
+                        {question.question}
+                        {question.required && (
+                          <span className="required">*</span>
+                        )}
+                      </div>
+                      <Input
+                        value={answers[question.field_path] || ''}
+                        onChange={(e) =>
+                          setAnswers({
+                            ...answers,
+                            [question.field_path]: e.target.value,
+                          })
+                        }
+                        placeholder={question.hint || '请输入（可选）'}
+                        size="large"
+                      />
+                      {question.hint && (
+                        <div className="question-hint">{question.hint}</div>
                       )}
                     </div>
-                    <Input
-                      value={answers[question.field_path] || ''}
-                      onChange={(e) =>
-                        setAnswers({
-                          ...answers,
-                          [question.field_path]: e.target.value,
-                        })
-                      }
-                      placeholder={question.hint || '请输入'}
-                      size="large"
-                    />
-                    {question.hint && (
-                      <div className="question-hint">{question.hint}</div>
-                    )}
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="no-questions">
+                  <CheckCircleOutlined style={{ fontSize: 48, color: '#52c41a', marginBottom: 16 }} />
+                  <h3>信息已足够完整</h3>
+                  <p>AI 认为你提供的信息已经比较完整，可以直接保存简历。</p>
+                </div>
+              )}
 
               <Space style={{ marginTop: 32 }}>
                 <Button size="large" onClick={() => setCurrentStep(0)}>
                   上一步
                 </Button>
-                <Button type="primary" size="large" onClick={handleAnswerSubmit}>
-                  提交答案
-                </Button>
+                {missingQuestions.length > 0 && (
+                  <Button type="primary" size="large" onClick={handleAnswerSubmit}>
+                    提交答案
+                  </Button>
+                )}
                 <Button
-                  type="link"
+                  type={missingQuestions.length === 0 ? "primary" : "default"}
+                  size="large"
                   onClick={() => {
-                    setIsComplete(true)
+                    setIsComplete(missingQuestions.length === 0)
                     setCurrentStep(2)
                   }}
                 >
-                  跳过，直接保存
+                  {missingQuestions.length === 0 ? '继续' : '跳过，直接保存'}
                 </Button>
               </Space>
             </div>

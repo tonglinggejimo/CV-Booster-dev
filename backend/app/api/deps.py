@@ -1,4 +1,4 @@
-from fastapi import Request, HTTPException
+from fastapi import Request, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from app.core.security import decode_access_token
@@ -6,12 +6,12 @@ from app.core.database import get_db
 from app.models.user import User
 
 
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 
 async def get_current_user(
     request: Request,
-    credentials: HTTPAuthorizationCredentials = None
+    credentials: HTTPAuthorizationCredentials = Depends(security)
 ) -> User:
     """
     Dependency to get the current authenticated user.

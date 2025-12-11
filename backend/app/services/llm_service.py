@@ -168,36 +168,77 @@ class LLMService:
         existing_structured_data: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
-        Extract structured resume data from raw text, strictly following resume_profile_template.json structure.
+        Extract structured resume data from raw text and generate questions for missing info.
         """
         template = load_resume_template()
 
-        system_prompt = """你是一个资深的人力资源专家和简历顾问，擅长从非结构化文本中抽取求职简历信息。
+        system_prompt = """你是一个资深的人力资源专家和简历顾问，擅长从非结构化文本中抽取求职简历信息，并识别缺失的关键信息。
 你的输出**必须是符合 JSON 语法的字符串**，不能包含任何解释性文字或注释。
 
 **重要分类规则**：
-1. **project_experience（项目经历）**：指具体的项目、课题、研究工作、实习项目等，需要有项目名称、时间、描述
-2. **achievements（获奖经历）**：指竞赛获奖、荣誉称号、奖学金等荣誉，只包含名称和获奖时间
-3. **certificates（证书）**：指资格证书、认证证书，如 CET-4、NISP证书等
+1. **project_experience（项目经历）**：指具体的项目、课题、研究工作、实习项目等
+2. **achievements（获奖经历）**：指竞赛获奖、荣誉称号、奖学金等荣誉
+3. **certificates（证书）**：指资格证书、认证证书
 4. **courses（课程）**：指学习过的专业课程
 
 **不要混淆**：
-- "参加XX项目"、"负责XX项目"、"开发XX系统" → 放入 project_experience
-- "获得XX奖"、"XX比赛第X名"、"XX称号" → 放入 achievements
+- "参加XX项目"、"负责XX项目" → 放入 project_experience
+- "获得XX奖"、"XX比赛第X名" → 放入 achievements
 - "XX证书"、"通过XX考试" → 放入 certificates"""
 
-        user_prompt = f"""请根据下方原始文本内容，按照 JSON 模板结构提取信息。
+        target_info = ""
+        if target_position:
+            target_info += f"\n目标岗位：{target_position}"
+        if target_industry:
+            target_info += f"\n目标行业：{target_industry}"
+
+        user_prompt = f"""请根据下方原始文本内容，完成两个任务：
+
+**任务1：提取结构化数据**
+按照 JSON 模板结构提取信息，如无内容请留空。
+{target_info}
+
+**任务2：生成补充问题**
+分析提取的数据，找出对于求职简历来说缺失的重要信息，生成追问列表。
+
+**重要提示**：
+- 只针对简历中**真正重要但缺失**的信息提问
+- 问题要具体、有针对性，便于用户回答
+- 每个问题需要指定对应的字段路径（field_path）
+- 优先关注：联系方式、教育背景、工作/项目的具体成果和数据
 
 **原始文本**：
 {raw_text}
 
-**JSON模板结构**：
-{json.dumps(template, ensure_ascii=False, indent=2)}
+**输出 JSON 格式**：
+{{
+  "structured_data": {json.dumps(template, ensure_ascii=False)},
+  "missing_questions": [
+    {{
+      "field_path": "basic_info.email",
+      "question": "请提供你的常用邮箱地址：",
+      "required": true,
+      "hint": "例如：example@xxx.com",
+      "field_type": "string"
+    }},
+    {{
+      "field_path": "basic_info.phone",
+      "question": "请提供你的联系电话：",
+      "required": true,
+      "hint": "例如：13800000000",
+      "field_type": "string"
+    }}
+  ]
+}}
 
 **输出要求**：
-1. 严格按照模板结构输出，不要添加或遗漏字段
-2. 如无内容请留空字符串或空数组
-3. 日期格式：使用 "YYYY年M月" 或 "YYYY-MM" 格式，分别填入 start_date 和 end_date
+1. structured_data 必须包含完整的模板结构
+2. missing_questions 数组包含真正缺失的重要信息问题（0-8个）
+3. **判断是否需要提问的标准**：
+   - 缺少邮箱或电话 → 必须提问
+   - 工作/项目经历缺少具体成果或量化数据 → 建议提问
+   - 技能没有说明熟练程度 → 可以提问
+   - 如果信息确实完整，missing_questions 可以为空数组 []
 4. 只输出 JSON，不要有任何解释性文字"""
 
         messages = [
@@ -212,6 +253,13 @@ class LLMService:
 
         try:
             data = json.loads(result["content"])
+            # Ensure the response has the expected structure
+            if "structured_data" not in data:
+                # If LLM returned flat structure, wrap it
+                data = {
+                    "structured_data": data,
+                    "missing_questions": []
+                }
             return {"success": True, "data": data}
         except json.JSONDecodeError:
             return {
@@ -326,6 +374,97 @@ class LLMService:
         ]
 
         result = await self._call_llm(messages, temperature=0.5)
+
+        if not result.get("success"):
+            return result
+
+        try:
+            data = json.loads(result["content"])
+            return {"success": True, "data": data}
+        except json.JSONDecodeError:
+            return {
+                "success": False,
+                "error_code": "LLM_BAD_RESPONSE",
+                "error_message": "AI返回格式错误"
+            }
+
+    async def optimize_resume_content(
+        self,
+        request_id: str,
+        user_id: str,
+        language: str,
+        target_position: Optional[str],
+        current_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Optimize resume content to be more professional and impactful.
+        """
+        system_prompt = """你是一个资深的简历优化专家和职业顾问。
+你的任务是优化简历内容，使其更加专业、简洁、有针对性，同时保持信息的真实性。
+
+**优化原则**：
+1. 使用 STAR 法则（情境-任务-行动-结果）优化工作和项目描述
+2. 量化成果，添加具体数据（如百分比、数量、金额等）
+3. 使用行业关键词和专业术语
+4. 去除冗余表达，保持简洁有力
+5. 突出与目标岗位相关的技能和经验
+6. 保持原意不变，不要虚构信息
+
+**输出要求**：
+- 必须返回合法的 JSON 字符串
+- 保持原有数据结构不变
+- 只优化描述性文本，不改变基本信息（如日期、名称等）"""
+
+        user_prompt = f"""请优化以下简历内容：
+
+**目标岗位**：{target_position or '未指定'}
+**语言**：{language}
+
+**当前简历数据**：
+{json.dumps(current_data, ensure_ascii=False, indent=2)}
+
+**请返回优化后的 JSON 数据**，格式与输入相同：
+{{
+  "summary": "优化后的个人简介（2-4句话，突出核心竞争力）",
+  "experience_list": [
+    {{
+      "company_name": "保持原样",
+      "job_title": "保持原样",
+      "start_date": "保持原样",
+      "end_date": "保持原样",
+      "location": "保持原样",
+      "description": "优化后的工作描述（使用STAR法则，突出成果）"
+    }}
+  ],
+  "project_list": [
+    {{
+      "project_name": "保持原样",
+      "role": "保持原样",
+      "start_date": "保持原样",
+      "end_date": "保持原样",
+      "description": "优化后的项目描述（突出技术栈和成果）"
+    }}
+  ],
+  "skill_list": [
+    {{
+      "name": "技能名称（可以重新组织分类）",
+      "level": "熟练程度（精通/熟练/熟悉/了解）",
+      "years": "使用年限"
+    }}
+  ]
+}}
+
+**注意**：
+1. 如果某个字段原本为空，可以保持为空或根据上下文合理补充
+2. 技能列表可以重新组织，合并相似技能，使其更加清晰
+3. 只输出 JSON，不要有任何解释"""
+
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt}
+        ]
+
+        result = await self._call_llm(messages, temperature=0.3, request_id=request_id)
 
         if not result.get("success"):
             return result

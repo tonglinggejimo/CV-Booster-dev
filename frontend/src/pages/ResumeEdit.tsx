@@ -18,8 +18,9 @@ import {
   DeleteOutlined,
   SaveOutlined,
   EyeOutlined,
+  RobotOutlined,
 } from '@ant-design/icons'
-import { resumeApi, templateApi, documentApi } from '../services/api'
+import { resumeApi, templateApi, documentApi, llmApi } from '../services/api'
 
 const { TextArea } = Input
 
@@ -33,6 +34,7 @@ function ResumeEditPage() {
   const { profileId } = useParams<{ profileId: string }>()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [optimizing, setOptimizing] = useState(false)
   const [profileData, setProfileData] = useState<any>(null)
   const [templates, setTemplates] = useState<Template[]>([])
   const [previewModalVisible, setPreviewModalVisible] = useState(false)
@@ -79,6 +81,48 @@ function ResumeEditPage() {
     } finally {
       setSaving(false)
     }
+  }
+
+  const handleAIOptimize = async () => {
+    Modal.confirm({
+      title: 'AI 智能优化',
+      content: 'AI 将根据目标岗位优化你的简历内容，包括个人简介、工作经历、项目描述和技能列表。优化后会自动保存，是否继续？',
+      okText: '开始优化',
+      cancelText: '取消',
+      onOk: async () => {
+        setOptimizing(true)
+        try {
+          // Save current content first
+          const values = form.getFieldsValue()
+          await resumeApi.update(profileId!, {
+            ...values,
+            version: profileData?.version,
+          })
+
+          // Call AI optimize
+          const response = await llmApi.optimize(profileId!)
+          const { optimized_data } = response.data.data
+
+          // Update form with optimized data
+          if (optimized_data) {
+            form.setFieldsValue({
+              summary: optimized_data.summary,
+              experience_list: optimized_data.experience_list,
+              project_list: optimized_data.project_list,
+              skill_list: optimized_data.skill_list,
+            })
+          }
+
+          message.success('AI 优化完成！请检查优化后的内容')
+          // Refresh to get updated version
+          fetchData()
+        } catch (error) {
+          // Error handled by interceptor
+        } finally {
+          setOptimizing(false)
+        }
+      },
+    })
   }
 
   const handleGeneratePreview = async () => {
@@ -192,6 +236,14 @@ function ResumeEditPage() {
           <p className="page-description">完善你的简历信息，打造专业的个人简历</p>
         </div>
         <Space size={12}>
+          <Button
+            icon={<RobotOutlined />}
+            size="large"
+            onClick={handleAIOptimize}
+            loading={optimizing}
+          >
+            AI 优化
+          </Button>
           <Button
             icon={<SaveOutlined />}
             size="large"
