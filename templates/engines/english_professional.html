@@ -375,7 +375,6 @@
         {% for cert in profile.certificate_list %}
         <li>
           {{ cert.name }}
-          {% if cert.issuer %} – {{ cert.issuer }}{% endif %}
           {% if cert.date %} ({{ cert.date }}){% endif %}
         </li>
         {% endfor %}
@@ -390,7 +389,7 @@
       <ul class="simple-list">
         {% for achievement in profile.achievement_list %}
         <li>
-          {{ achievement.title or achievement }}
+          {{ achievement.name or achievement }}
           {% if achievement.date %} ({{ achievement.date }}){% endif %}
         </li>
         {% endfor %}

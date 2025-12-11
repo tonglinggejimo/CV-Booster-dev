@@ -624,7 +624,7 @@
         <div class="cert-grid">
           {% for achievement in profile.achievement_list %}
           <div class="cert-item">
-            <div class="cert-name">{{ achievement.title or achievement }}</div>
+            <div class="cert-name">{{ achievement.name or achievement }}</div>
             {% if achievement.date %}
             <div class="cert-issuer">{{ achievement.date }}</div>
             {% endif %}

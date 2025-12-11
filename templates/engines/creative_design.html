@@ -669,7 +669,7 @@
           {% for achievement in profile.achievement_list %}
           <div class="achievement-item">
             <span class="achievement-icon">🏆</span>
-            <span class="achievement-text">{{ achievement.title or achievement }}</span>
+            <span class="achievement-text">{{ achievement.name or achievement }}{% if achievement.date %} ({{ achievement.date }}){% endif %}</span>
           </div>
           {% endfor %}
         </section>

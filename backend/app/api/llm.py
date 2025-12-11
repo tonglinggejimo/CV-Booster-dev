@@ -255,35 +255,273 @@ def _set_nested_value(data: dict, path: str, value: str):
         current[final_key] = value
 
 
+def _normalize_basic_info(data: dict) -> dict:
+    """Normalize basic_info to match expected schema."""
+    basic_info = data.get("basic_info", {})
+
+    # Flatten links if nested
+    links = basic_info.get("links", {})
+    if links:
+        if "github" not in basic_info:
+            basic_info["github"] = links.get("github", "")
+        if "linkedin" not in basic_info:
+            basic_info["linkedin"] = links.get("linkedin", "")
+        if "portfolio" not in basic_info:
+            basic_info["portfolio"] = links.get("portfolio", "")
+
+    return basic_info
+
+
+def _normalize_education_list(data: dict) -> list:
+    """Normalize education list to match expected schema."""
+    edu_list = data.get("education", []) or data.get("education_list", [])
+    normalized = []
+
+    for edu in edu_list:
+        item = {
+            "school_name": edu.get("school_name") or edu.get("school", ""),
+            "degree": edu.get("degree", ""),
+            "major": edu.get("major", ""),
+            "gpa": edu.get("gpa", ""),
+            "description": edu.get("description") or edu.get("ranking", ""),
+        }
+        # Handle time field - split into start_date and end_date
+        time_str = edu.get("time", "")
+        if time_str:
+            parts = time_str.split("-")
+            item["start_date"] = parts[0].strip() if len(parts) > 0 else ""
+            item["end_date"] = parts[1].strip() if len(parts) > 1 else ""
+        else:
+            item["start_date"] = edu.get("start_date", "")
+            item["end_date"] = edu.get("end_date", "")
+
+        normalized.append(item)
+
+    return normalized
+
+
+def _normalize_experience_list(data: dict) -> list:
+    """Normalize work experience list to match expected schema."""
+    exp_list = data.get("work_experience", []) or data.get("experience_list", [])
+    normalized = []
+
+    for exp in exp_list:
+        item = {
+            "company_name": exp.get("company_name") or exp.get("company", ""),
+            "job_title": exp.get("job_title") or exp.get("position", ""),
+            "location": exp.get("location", ""),
+            "description": exp.get("description", ""),
+        }
+        # Handle time field
+        time_str = exp.get("time", "")
+        if time_str:
+            parts = time_str.split("-")
+            item["start_date"] = parts[0].strip() if len(parts) > 0 else ""
+            item["end_date"] = parts[1].strip() if len(parts) > 1 else ""
+        else:
+            item["start_date"] = exp.get("start_date", "")
+            item["end_date"] = exp.get("end_date", "")
+
+        normalized.append(item)
+
+    return normalized
+
+
+def _normalize_project_list(data: dict) -> list:
+    """Normalize project list to match expected schema."""
+    proj_list = data.get("project_experience", []) or data.get("project_list", [])
+    normalized = []
+
+    for proj in proj_list:
+        item = {
+            "project_name": proj.get("project_name") or proj.get("name", ""),
+            "role": proj.get("role", ""),
+            "description": proj.get("description", ""),
+        }
+        # Handle time field
+        time_str = proj.get("time", "")
+        if time_str:
+            parts = time_str.split("-")
+            item["start_date"] = parts[0].strip() if len(parts) > 0 else ""
+            item["end_date"] = parts[1].strip() if len(parts) > 1 else ""
+        else:
+            item["start_date"] = proj.get("start_date", "")
+            item["end_date"] = proj.get("end_date", "")
+
+        normalized.append(item)
+
+    return normalized
+
+
+def _normalize_skill_list(data: dict) -> list:
+    """Normalize skill list to match expected schema."""
+    skill_list = data.get("skills", []) or data.get("skill_list", [])
+    normalized = []
+
+    for skill in skill_list:
+        item = {
+            "name": skill.get("name", ""),
+            "level": skill.get("level", ""),
+            "years": skill.get("years", ""),
+        }
+        normalized.append(item)
+
+    return normalized
+
+
+def _extract_achievements_from_custom_sections(data: dict) -> list:
+    """Extract achievements from custom_sections/extra_sections or direct achievements field."""
+    # First check for direct achievements field
+    achievements = data.get("achievements", [])
+    if achievements:
+        normalized = []
+        for item in achievements:
+            if isinstance(item, str):
+                normalized.append({
+                    "name": item,
+                    "date": "",
+                    "description": ""
+                })
+            elif isinstance(item, dict):
+                normalized.append({
+                    "name": item.get("name", ""),
+                    "date": item.get("date", "") or item.get("time", ""),
+                    "description": item.get("description", "")
+                })
+        return normalized
+
+    # Fall back to extracting from custom_sections
+    custom_sections = data.get("custom_sections", []) or data.get("extra_sections", [])
+
+    if isinstance(custom_sections, list):
+        for section in custom_sections:
+            title = section.get("title", "").lower()
+            content = section.get("content", [])
+
+            # Look for activities/achievements sections
+            if title in ["activities", "achievements", "awards", "honors", "获奖经历", "荣誉奖项"]:
+                if isinstance(content, list):
+                    result = []
+                    for item in content:
+                        if isinstance(item, str):
+                            result.append({
+                                "name": item,
+                                "date": "",
+                                "description": ""
+                            })
+                        elif isinstance(item, dict):
+                            result.append({
+                                "name": item.get("name", ""),
+                                "date": item.get("time", "") or item.get("date", ""),
+                                "description": item.get("description", "")
+                            })
+                    return result
+
+    return []
+
+
+def _extract_certificates_from_custom_sections(data: dict) -> list:
+    """Extract certificates from custom_sections/extra_sections or direct certificates field."""
+    # First check for direct certificates field
+    certificates = data.get("certificates", [])
+    if certificates:
+        normalized = []
+        for item in certificates:
+            if isinstance(item, str):
+                normalized.append({
+                    "name": item,
+                    "date": ""
+                })
+            elif isinstance(item, dict):
+                normalized.append({
+                    "name": item.get("name", ""),
+                    "date": item.get("date", "") or item.get("time", "")
+                })
+        return normalized
+
+    # Fall back to extracting from custom_sections
+    custom_sections = data.get("custom_sections", []) or data.get("extra_sections", [])
+
+    if isinstance(custom_sections, list):
+        for section in custom_sections:
+            title = section.get("title", "").lower()
+            content = section.get("content", [])
+
+            # Look for certificates sections
+            if title in ["certificates", "certifications", "证书", "资格证书"]:
+                if isinstance(content, list):
+                    result = []
+                    for item in content:
+                        if isinstance(item, str):
+                            result.append({
+                                "name": item,
+                                "date": ""
+                            })
+                        elif isinstance(item, dict):
+                            result.append({
+                                "name": item.get("name", ""),
+                                "date": item.get("time", "") or item.get("date", "")
+                            })
+                    return result
+
+    return []
+
+
 def _update_profile_from_data(profile: ResumeProfile, data: dict):
     """
     Update a ResumeProfile from structured data dictionary.
-    Handles field name mapping between LLM response and database model.
+    Handles field name mapping and data normalization between LLM response and database model.
     """
-    # LLM 返回的字段名 -> 数据库字段名 的映射
-    field_mappings = {
-        "basic_info": "basic_info",
-        "summary": "summary",
-        "skills": "skill_list",              # LLM uses 'skills', DB uses 'skill_list'
-        "skill_list": "skill_list",          # 兼容两种格式
-        "work_experience": "experience_list", # LLM uses 'work_experience', DB uses 'experience_list'
-        "experience_list": "experience_list", # 兼容两种格式
-        "education": "education_list",        # LLM uses 'education', DB uses 'education_list'
-        "education_list": "education_list",   # 兼容两种格式
-        "project_experience": "project_list", # LLM uses 'project_experience', DB uses 'project_list'
-        "project_list": "project_list",       # 兼容两种格式
-        "certificate_list": "certificate_list",
-        "achievement_list": "achievement_list",
-        "extra_sections": "extra_sections",
-        "custom_sections": "extra_sections",  # LLM 可能用 custom_sections
-    }
+    # Normalize and set basic_info
+    profile.basic_info = _normalize_basic_info(data)
+    logger.debug(f"[Profile] Normalized basic_info")
 
-    for llm_field, db_field in field_mappings.items():
-        if llm_field in data:
-            setattr(profile, db_field, data[llm_field])
-            logger.debug(f"[Profile] Mapped {llm_field} -> {db_field}")
+    # Set summary
+    if "summary" in data:
+        profile.summary = data["summary"]
 
-    # 处理 target 字段（LLM 返回的可能在 target 对象里）
+    # Normalize and set education_list
+    profile.education_list = _normalize_education_list(data)
+    logger.debug(f"[Profile] Normalized education_list: {len(profile.education_list)} items")
+
+    # Normalize and set experience_list
+    profile.experience_list = _normalize_experience_list(data)
+    logger.debug(f"[Profile] Normalized experience_list: {len(profile.experience_list)} items")
+
+    # Normalize and set project_list
+    profile.project_list = _normalize_project_list(data)
+    logger.debug(f"[Profile] Normalized project_list: {len(profile.project_list)} items")
+
+    # Normalize and set skill_list
+    profile.skill_list = _normalize_skill_list(data)
+    logger.debug(f"[Profile] Normalized skill_list: {len(profile.skill_list)} items")
+
+    # Extract achievements from custom_sections
+    achievements = _extract_achievements_from_custom_sections(data)
+    if achievements:
+        profile.achievement_list = achievements
+        logger.debug(f"[Profile] Extracted achievement_list: {len(profile.achievement_list)} items")
+
+    # Extract certificates from custom_sections
+    certificates = _extract_certificates_from_custom_sections(data)
+    if certificates:
+        profile.certificate_list = certificates
+        logger.debug(f"[Profile] Extracted certificate_list: {len(profile.certificate_list)} items")
+
+    # Keep extra_sections for other custom content
+    custom_sections = data.get("custom_sections", []) or data.get("extra_sections", [])
+    if isinstance(custom_sections, list):
+        # Filter out already extracted sections
+        filtered_sections = [
+            s for s in custom_sections
+            if s.get("title", "").lower() not in [
+                "activities", "achievements", "awards", "honors", "获奖经历", "荣誉奖项",
+                "certificates", "certifications", "证书", "资格证书"
+            ]
+        ]
+        profile.extra_sections = filtered_sections
+
+    # Handle target fields
     if "target" in data:
         target = data["target"]
         if target.get("position"):
@@ -291,7 +529,6 @@ def _update_profile_from_data(profile: ResumeProfile, data: dict):
         if target.get("industry"):
             profile.target_industry = target["industry"]
 
-    # 也支持顶层的 target 字段
     if "target_position" in data:
         profile.target_position = data["target_position"]
     if "target_industry" in data:

@@ -1,58 +1,72 @@
 {
-    "status": "waiting_user_input",
-    "session_id": "uuid-v4",
-    "data": {
-        "meta": {
-            "profile_id": "",
-            "user_id": "",
-            "language": "zh-CN",
-            "template_id": "creative_v1"
-        },
-        "target": {
-            "position": "",
-            "industry": "",
-            "salary_expectation": ""
-        },
-        "basic_info": {
-            "full_name": "",
-            "gender": "",
-            "birth_date": "",
-            "location": "",
-            "phone": "",
-            "email": "",
-            "links": {
-                "github": "",
-                "linkedin": "",
-                "portfolio": ""
-            }
-        },
-        "summary": "",
-        "skills": [
-            {
-                "name": "Python",
-                "level": "Expert"
-            }
-        ],
-        "work_experience": [],
-        "project_experience": [],
-        "education": [],
-        "custom_sections": [
-            {
-                "title": "Publications",
-                "content": []
-            }
-        ]
+    "meta": {
+        "profile_id": "",
+        "user_id": "",
+        "language": "zh-CN"
     },
-    "interaction": {
-        "missing_fields": [
-            {
-                "field_path": "data.basic_info.email",
-                "question": "请补充你的邮箱地址，以便招聘方联系你。",
-                "required": true,
-                "type": "email",
-                "hint": "例如：zhangsan@example.com"
-            }
-        ],
-        "suggestions": []
-    }
+    "target": {
+        "position": "",
+        "industry": ""
+    },
+    "basic_info": {
+        "full_name": "",
+        "gender": "",
+        "birth_date": "",
+        "location": "",
+        "phone": "",
+        "email": "",
+        "github": "",
+        "linkedin": "",
+        "portfolio": ""
+    },
+    "summary": "",
+    "skills": [
+        {
+            "name": "",
+            "level": ""
+        }
+    ],
+    "work_experience": [
+        {
+            "company": "",
+            "position": "",
+            "start_date": "",
+            "end_date": "",
+            "description": ""
+        }
+    ],
+    "project_experience": [
+        {
+            "name": "",
+            "role": "",
+            "start_date": "",
+            "end_date": "",
+            "description": ""
+        }
+    ],
+    "education": [
+        {
+            "school": "",
+            "degree": "",
+            "major": "",
+            "start_date": "",
+            "end_date": "",
+            "gpa": "",
+            "ranking": ""
+        }
+    ],
+    "certificates": [
+        {
+            "name": "",
+            "date": ""
+        }
+    ],
+    "achievements": [
+        {
+            "name": "",
+            "date": "",
+            "description": ""
+        }
+    ],
+    "courses": []
 }

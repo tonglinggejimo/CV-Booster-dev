@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     LLM_API_BASE_URL: str = "https://api.deepseek.com/v1"
     LLM_API_KEY: str = ""
     LLM_MODEL: str = "deepseek-chat"
-    LLM_TIMEOUT: int = 30
+    LLM_TIMEOUT: int = 120  # 2 minutes, long texts need more time
 
     # Template Service
     TEMPLATE_SERVICE_URL: str = "http://localhost:8001"

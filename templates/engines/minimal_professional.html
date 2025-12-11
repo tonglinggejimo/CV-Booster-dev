@@ -402,7 +402,6 @@
       {% for cert in profile.certificate_list %}
       <div class="list-item">
         {{ cert.name or '' }}
-        {% if cert.issuer %} - {{ cert.issuer }}{% endif %}
         {% if cert.date %} ({{ cert.date }}){% endif %}
       </div>
       {% endfor %}
@@ -415,7 +414,7 @@
       <h2 class="section-title">荣誉奖项</h2>
       {% for achievement in profile.achievement_list %}
       <div class="list-item">
-        {{ achievement.title or achievement }}
+        {{ achievement.name or achievement }}
         {% if achievement.date %} ({{ achievement.date }}){% endif %}
       </div>
       {% endfor %}

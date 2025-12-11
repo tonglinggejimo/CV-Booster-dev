@@ -171,19 +171,34 @@ class LLMService:
         Extract structured resume data from raw text, strictly following resume_profile_template.json structure.
         """
         template = load_resume_template()
-        template_data = template.get("data", {})
 
-        system_prompt = (
-            "你是一个资深的人力资源专家和简历顾问，擅长从非结构化文本中抽取求职简历信息，并提出缺失信息的问题来引导用户补全。你的输出**必须是符合 JSON 语法的字符串**，不能包含任何解释性文字或注释。所有字段名必须使用英文，字段结构必须符合下面给定的 schema 要求。请根据用户输入的原始文本，严格按照如下 JSON 模板结构填充内容。"
-            "所有字段必须有值（如无则留空），结构必须完全符合模板。"
-        )
+        system_prompt = """你是一个资深的人力资源专家和简历顾问，擅长从非结构化文本中抽取求职简历信息。
+你的输出**必须是符合 JSON 语法的字符串**，不能包含任何解释性文字或注释。
 
-        user_prompt = (
-            f"请你根据下方原始文本内容，严格参考位于 backend/app/core/resume_profile_template.json 的 JSON 模板结构（文件路径：{TEMPLATE_PATH}），填充所有字段（如无内容请留空），并输出完整的JSON：\n"
-            f"原始文本：\n{raw_text}\n"
-            f"JSON模板结构：\n{json.dumps(template_data, ensure_ascii=False, indent=2)}\n"
-            "注意：字段结构必须与模板完全一致，不要添加或遗漏字段，不要输出任何解释性文字，只输出JSON。"
-        )
+**重要分类规则**：
+1. **project_experience（项目经历）**：指具体的项目、课题、研究工作、实习项目等，需要有项目名称、时间、描述
+2. **achievements（获奖经历）**：指竞赛获奖、荣誉称号、奖学金等荣誉，只包含名称和获奖时间
+3. **certificates（证书）**：指资格证书、认证证书，如 CET-4、NISP证书等
+4. **courses（课程）**：指学习过的专业课程
+
+**不要混淆**：
+- "参加XX项目"、"负责XX项目"、"开发XX系统" → 放入 project_experience
+- "获得XX奖"、"XX比赛第X名"、"XX称号" → 放入 achievements
+- "XX证书"、"通过XX考试" → 放入 certificates"""
+
+        user_prompt = f"""请根据下方原始文本内容，按照 JSON 模板结构提取信息。
+
+**原始文本**：
+{raw_text}
+
+**JSON模板结构**：
+{json.dumps(template, ensure_ascii=False, indent=2)}
+
+**输出要求**：
+1. 严格按照模板结构输出，不要添加或遗漏字段
+2. 如无内容请留空字符串或空数组
+3. 日期格式：使用 "YYYY年M月" 或 "YYYY-MM" 格式，分别填入 start_date 和 end_date
+4. 只输出 JSON，不要有任何解释性文字"""
 
         messages = [
             {"role": "system", "content": system_prompt},

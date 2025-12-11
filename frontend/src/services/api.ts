@@ -218,7 +218,9 @@ export const resumeApi = {
     ),
 }
 
-// LLM Guide APIs
+// LLM Guide APIs (use longer timeout for AI processing)
+const LLM_TIMEOUT = 180000 // 3 minutes for LLM requests
+
 export const llmApi = {
   intake: (data: {
     raw_text: string
@@ -231,7 +233,7 @@ export const llmApi = {
       session_id: string
       structured_data_draft: any
       missing_questions: any[]
-    }>>('/resume/intake', { intake_data: data }),
+    }>>('/resume/intake', { intake_data: data }, { timeout: LLM_TIMEOUT }),
 
   answer: (data: {
     session_id: string
@@ -242,7 +244,7 @@ export const llmApi = {
       structured_data: any
       missing_questions: any[]
       is_complete: boolean
-    }>>('/resume/answer', { answer_data: data }),
+    }>>('/resume/answer', { answer_data: data }, { timeout: LLM_TIMEOUT }),
 
   commit: (sessionId: string, data: { title?: string }) =>
     api.post<ApiResponse<{ profile_id: string }>>(

@@ -328,6 +328,19 @@ function ResumeEditPage() {
           { name: 'level', label: '熟练程度' },
           { name: 'years', label: '使用年限' },
         ])}
+
+        {/* Achievements */}
+        {renderListField('achievement_list', '获奖经历', [
+          { name: 'name', label: '奖项名称' },
+          { name: 'date', label: '获奖时间' },
+          { name: 'description', label: '描述', type: 'textarea' },
+        ])}
+
+        {/* Certificates */}
+        {renderListField('certificate_list', '证书资质', [
+          { name: 'name', label: '证书名称' },
+          { name: 'date', label: '获得时间' },
+        ])}
       </Form>
 
       {/* Preview Modal */}
