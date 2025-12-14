@@ -12,3 +12,4 @@ backend/app/schemas/__pycache__
 backend/app/services/__pycache__
 frontend/node_modules
 frontend/venv
+backend/outputs/
