@@ -12,7 +12,8 @@ import {
   Spin,
 } from 'antd'
 import { RobotOutlined, CheckCircleOutlined } from '@ant-design/icons'
-import { llmApi } from '../services/api'
+// 修改点1：引入 resumeApi
+import { llmApi, resumeApi } from '../services/api'
 import { llmLogger } from '../utils/logger'
 
 const { TextArea } = Input
@@ -30,7 +31,10 @@ function AIGuidePage() {
   const [currentStep, setCurrentStep] = useState(0)
   const [loading, setLoading] = useState(false)
   const [sessionId, setSessionId] = useState<string>('')
-  const [, setStructuredData] = useState<any>(null)
+  
+  // 修改点2：正确解构 state，我们需要读取 structuredData
+  const [structuredData, setStructuredData] = useState<any>(null)
+  
   const [missingQuestions, setMissingQuestions] = useState<MissingQuestion[]>([])
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [isComplete, setIsComplete] = useState(false)
@@ -77,7 +81,6 @@ function AIGuidePage() {
       }
     } catch (error) {
       llmLogger.error('Intake failed', error)
-      // Error handled by interceptor
     } finally {
       setLoading(false)
     }
@@ -85,7 +88,6 @@ function AIGuidePage() {
 
   // Step 2: Submit answers
   const handleAnswerSubmit = async () => {
-    // Validate required answers
     const requiredFields = missingQuestions.filter((q) => q.required)
     const missingAnswers = requiredFields.filter(
       (q) => !answers[q.field_path]?.trim()
@@ -98,11 +100,6 @@ function AIGuidePage() {
       message.error('请填写所有必填项')
       return
     }
-
-    llmLogger.info('Submitting answers', {
-      sessionId: sessionId,
-      answersCount: Object.keys(answers).length,
-    })
 
     setLoading(true)
     try {
@@ -117,11 +114,8 @@ function AIGuidePage() {
       })
 
       const { structured_data, missing_questions, is_complete } = response.data.data
-      llmLogger.info('Answers processed', {
-        isComplete: is_complete,
-        newQuestionsCount: missing_questions.length,
-      })
-
+      
+      // 这里 structured_data 里包含了完整的手机号和邮箱，我们将它存入 state
       setStructuredData(structured_data)
       setMissingQuestions(missing_questions)
       setAnswers({})
@@ -132,13 +126,12 @@ function AIGuidePage() {
       }
     } catch (error) {
       llmLogger.error('Answer submission failed', error)
-      // Error handled by interceptor
     } finally {
       setLoading(false)
     }
   }
 
-  // Step 3: Commit and save
+  // Step 3: Commit and save (修改点3：实现双重保存策略)
   const handleCommit = async () => {
     const title = form.getFieldValue('title') || 'AI生成的简历'
     llmLogger.info('Committing session', {
@@ -148,18 +141,34 @@ function AIGuidePage() {
 
     setLoading(true)
     try {
+      // 1. 先调用 commit 创建档案 (这一步可能会丢数据，但能拿到 ID)
       const response = await llmApi.commit(sessionId, { title })
       const { profile_id } = response.data.data
 
-      llmLogger.info('Session committed successfully', {
+      llmLogger.info('Session committed, starting double-save strategy', {
         profileId: profile_id,
       })
+
+      // 2. 双重保险：利用前端手里完整的 structuredData，再次强制更新一次
+      if (structuredData) {
+        // 合并 title，防止 update 覆盖掉标题
+        const finalData = {
+          ...structuredData,
+          title: title,
+          // 确保语言等元数据也带上
+          language: 'zh-CN', 
+          target_position: form.getFieldValue('target_position'),
+          target_industry: form.getFieldValue('target_industry')
+        }
+        
+        await resumeApi.update(profile_id, finalData)
+        llmLogger.info('Double-save completed successfully')
+      }
 
       message.success('简历创建成功')
       navigate(`/resume/edit/${profile_id}`)
     } catch (error) {
       llmLogger.error('Commit failed', error)
-      // Error handled by interceptor
     } finally {
       setLoading(false)
     }
@@ -181,10 +190,8 @@ function AIGuidePage() {
         />
 
         <Spin spinning={loading}>
-          {/* Step 0: Input raw text */}
           {currentStep === 0 && (
             <Form form={form} layout="vertical" onFinish={handleIntake}>
-              {/* AI Banner */}
               <div className="ai-banner">
                 <div className="ai-banner-icon">
                   <RobotOutlined />
@@ -208,12 +215,8 @@ function AIGuidePage() {
                 <TextArea
                   rows={12}
                   placeholder={`请粘贴你的简历内容，例如：
-
 我叫张三，2022年毕业于北京大学计算机科学与技术专业，获得本科学位。
-
-工作经历：
-2022年7月至今在某互联网公司担任前端工程师，主要负责公司核心产品的前端开发工作。主导了首页重构项目，将页面加载时间降低了30%。
-
+工作经历：2022年7月至今在某互联网公司担任前端工程师，主要负责公司核心产品的前端开发工作。主导了首页重构项目，将页面加载时间降低了30%。
 技能：熟悉 JavaScript、TypeScript、React、Vue 等前端技术栈。`}
                   style={{
                     fontSize: '15px',
@@ -246,10 +249,8 @@ function AIGuidePage() {
             </Form>
           )}
 
-          {/* Step 1: Answer questions */}
           {currentStep === 1 && (
             <div>
-              {/* AI Banner */}
               <div className="ai-banner">
                 <div className="ai-banner-icon">
                   <RobotOutlined />
@@ -257,7 +258,7 @@ function AIGuidePage() {
                 <div className="ai-banner-content">
                   <h3>请补充以下信息</h3>
                   <p>
-                    AI 已分析你的简历，以下问题可以帮助完善简历内容。你可以选择回答或跳过。
+                    AI 已分析你的简历，以下问题可以帮助完善简历内容。
                   </p>
                 </div>
               </div>
@@ -321,7 +322,6 @@ function AIGuidePage() {
             </div>
           )}
 
-          {/* Step 2: Complete and save */}
           {currentStep === 2 && (
             <div className="complete-state">
               <div className="complete-state-icon">

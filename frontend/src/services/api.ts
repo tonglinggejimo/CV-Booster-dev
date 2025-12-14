@@ -201,12 +201,12 @@ export const resumeApi = {
     api.get<ApiResponse>(`/resume/profiles/${profileId}`),
 
   create: (data: any) =>
-    api.post<ApiResponse<{ profile_id: string }>>('/resume/profiles', { request: data }),
+    api.post<ApiResponse<{ profile_id: string }>>('/resume/profiles', data),
 
   update: (profileId: string, data: any) =>
     api.put<ApiResponse<{ profile_id: string; version: number }>>(
       `/resume/profiles/${profileId}`,
-      { request: data }
+      data
     ),
 
   delete: (profileId: string) =>
@@ -276,7 +276,7 @@ export const documentApi = {
   generate: (data: { profile_id: string; template_id: string; options?: any }) =>
     api.post<ApiResponse<{ doc_id: string; preview_html: string }>>(
       '/resume/generate',
-      { request: data }
+      data
     ),
 
   get: (docId: string) =>
