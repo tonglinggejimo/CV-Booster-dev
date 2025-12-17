@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, File, UploadFile
 from sqlalchemy.orm import Session
 from typing import Optional
 from app.core.database import get_db
@@ -10,6 +10,7 @@ from app.schemas import (
     success_response, error_response, ErrorCode
 )
 from app.api.deps import get_current_user, verify_resource_ownership
+from app.services.file_service import file_service
 
 router = APIRouter()
 
@@ -207,4 +208,88 @@ async def list_profile_documents(
     return success_response({
         "list": doc_list,
         "total": len(doc_list)
+    })
+
+
+@router.post("/profiles/{profile_id}/avatar")
+async def upload_avatar(
+    profile_id: str,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Upload avatar image for a resume profile.
+    Accepts JPG/PNG images, max 2MB.
+    """
+    profile = db.query(ResumeProfile).filter(
+        ResumeProfile.profile_id == profile_id
+    ).first()
+
+    if not profile:
+        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
+
+    verify_resource_ownership(current_user, profile.user_id)
+
+    # Upload file using file service
+    result = await file_service.upload_avatar(
+        user_id=current_user.user_id,
+        profile_id=profile_id,
+        file=file
+    )
+
+    if not result.get("success"):
+        return error_response(ErrorCode.VALIDATION_ERROR, result.get("error", "上传失败"))
+
+    # Update profile with avatar URL
+    basic_info = profile.basic_info or {}
+    basic_info["avatar_url"] = result["avatar_url"]
+    profile.basic_info = basic_info
+    profile.version += 1
+
+    db.commit()
+    db.refresh(profile)
+
+    return success_response({
+        "avatar_url": result["avatar_url"],
+        "version": profile.version
+    })
+
+
+@router.delete("/profiles/{profile_id}/avatar")
+async def delete_avatar(
+    profile_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Delete avatar image for a resume profile.
+    """
+    profile = db.query(ResumeProfile).filter(
+        ResumeProfile.profile_id == profile_id
+    ).first()
+
+    if not profile:
+        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
+
+    verify_resource_ownership(current_user, profile.user_id)
+
+    # Get current avatar URL
+    basic_info = profile.basic_info or {}
+    avatar_url = basic_info.get("avatar_url")
+
+    if avatar_url:
+        # Delete file
+        file_service.delete_avatar(current_user.user_id, avatar_url)
+
+        # Update profile
+        basic_info["avatar_url"] = None
+        profile.basic_info = basic_info
+        profile.version += 1
+
+        db.commit()
+        db.refresh(profile)
+
+    return success_response({
+        "version": profile.version
     })

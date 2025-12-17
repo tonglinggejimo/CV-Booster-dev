@@ -1,69 +1,87 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, File, UploadFile
+from fastapi import APIRouter, Depends, Query, Body
 from sqlalchemy.orm import Session
 from typing import Optional
 from app.core.database import get_db
 from app.models.user import User
+from app.models.template import Template, TemplateStatus
 from app.models.resume import ResumeProfile, ResumeDocument
 from app.schemas import (
-    ResumeProfileCreate, ResumeProfileUpdate, ResumeProfileResponse,
-    ResumeProfileListItem, ResumeProfileListResponse,
+    TemplateResponse, TemplateListResponse,
+    GenerateDocumentRequest, GenerateDocumentResponse,
     success_response, error_response, ErrorCode
 )
 from app.api.deps import get_current_user, verify_resource_ownership
-from app.services.file_service import file_service
+from app.services.template_service import TemplateService
 
 router = APIRouter()
 
 
-@router.get("/profiles")
-async def list_profiles(
-    page: int = Query(1, ge=1),
-    pageSize: int = Query(10, ge=1, le=100),
-    current_user: User = Depends(get_current_user),
+@router.get("/list")
+async def list_templates(
+    language: Optional[str] = Query(None),
+    tag: Optional[str] = Query(None),
     db: Session = Depends(get_db)
 ):
     """
-    List all resume profiles for the current user.
+    List all available templates.
+    Supports filtering by language and tag.
     """
-    # Query profiles
-    query = db.query(ResumeProfile).filter(ResumeProfile.user_id == current_user.user_id)
-    total = query.count()
+    query = db.query(Template).filter(Template.status == TemplateStatus.ONLINE)
 
-    profiles = query.order_by(ResumeProfile.updated_at.desc()).offset(
-        (page - 1) * pageSize
-    ).limit(pageSize).all()
+    if language:
+        query = query.filter(
+            (Template.supported_language == language) |
+            (Template.supported_language == "multi")
+        )
 
-    # Build response
-    profile_list = [
-        {
-            "profile_id": p.profile_id,
-            "title": p.title,
-            "language": p.language,
-            "target_position": p.target_position,
-            "updated_at": p.updated_at.isoformat() if p.updated_at else None
-        }
-        for p in profiles
-    ]
+    templates = query.all()
+
+    # Filter by tag if provided
+    if tag:
+        templates = [t for t in templates if tag in (t.tags or [])]
+
+    template_list = [t.to_dict() for t in templates]
 
     return success_response({
-        "list": profile_list,
-        "total": total,
-        "page": page,
-        "pageSize": pageSize
+        "list": template_list,
+        "total": len(template_list)
     })
 
 
-@router.get("/profiles/{profile_id}")
-async def get_profile(
-    profile_id: str,
+@router.get("/{template_id}")
+async def get_template(
+    template_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Get template details by ID.
+    """
+    template = db.query(Template).filter(
+        Template.template_id == template_id
+    ).first()
+
+    if not template:
+        return error_response(ErrorCode.NOT_FOUND, "模板不存在")
+
+    return success_response(template.to_dict())
+
+
+# Document generation endpoints
+document_router = APIRouter()
+
+
+@document_router.post("/generate")
+async def generate_document(
+    request: GenerateDocumentRequest = Body(...),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Get a specific resume profile by ID.
+    Generate a resume document using specified template.
     """
+    # Get profile
     profile = db.query(ResumeProfile).filter(
-        ResumeProfile.profile_id == profile_id
+        ResumeProfile.profile_id == request.profile_id
     ).first()
 
     if not profile:
@@ -71,225 +89,118 @@ async def get_profile(
 
     verify_resource_ownership(current_user, profile.user_id)
 
-    return success_response(profile.to_dict())
+    # Get template
+    template = db.query(Template).filter(
+        Template.template_id == request.template_id
+    ).first()
 
+    if not template:
+        return error_response(ErrorCode.NOT_FOUND, "模板不存在")
 
-@router.post("/profiles")
-async def create_profile(
-    request: ResumeProfileCreate,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """
-    Create a new resume profile.
-    """
-    profile = ResumeProfile(
-        user_id=current_user.user_id,
-        title=request.title,
-        language=request.language,
-        target_position=request.target_position,
-        target_industry=request.target_industry,
-        basic_info=request.basic_info,
-        summary=request.summary,
-        education_list=request.education_list,
-        experience_list=request.experience_list,
-        project_list=request.project_list,
-        skill_list=request.skill_list,
-        certificate_list=request.certificate_list,
-        achievement_list=request.achievement_list,
-        extra_sections=request.extra_sections
+    # Render document using template service
+    template_service = TemplateService()
+    render_result = await template_service.render_resume(
+        template_id=request.template_id,
+        profile_data=profile.to_dict(),
+        options=request.options
     )
 
-    db.add(profile)
-    db.commit()
-    db.refresh(profile)
+    if not render_result.get("success"):
+        return error_response(
+            ErrorCode.SERVER_ERROR,
+            render_result.get("error_message", "渲染失败")
+        )
 
-    return success_response({"profile_id": profile.profile_id})
-
-
-@router.put("/profiles/{profile_id}")
-async def update_profile(
-    profile_id: str,
-    request: ResumeProfileUpdate,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """
-    Update an existing resume profile.
-    Supports partial updates and optimistic locking with version field.
-    """
-    profile = db.query(ResumeProfile).filter(
-        ResumeProfile.profile_id == profile_id
-    ).first()
-
-    if not profile:
-        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
-
-    verify_resource_ownership(current_user, profile.user_id)
-
-    # Check version for optimistic locking
-    if request.version is not None and request.version != profile.version:
-        return error_response(ErrorCode.VERSION_CONFLICT, "版本冲突，请刷新后重试")
-
-    # Update fields if provided
-    update_data = request.model_dump(exclude_unset=True, exclude={'version'})
-    for field, value in update_data.items():
-        if value is not None:
-            setattr(profile, field, value)
-
-    # Increment version
-    profile.version += 1
-
-    db.commit()
-    db.refresh(profile)
-
-    return success_response({
-        "profile_id": profile.profile_id,
-        "version": profile.version
-    })
-
-
-@router.delete("/profiles/{profile_id}")
-async def delete_profile(
-    profile_id: str,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """
-    Delete a resume profile.
-    """
-    profile = db.query(ResumeProfile).filter(
-        ResumeProfile.profile_id == profile_id
-    ).first()
-
-    if not profile:
-        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
-
-    verify_resource_ownership(current_user, profile.user_id)
-
-    db.delete(profile)
-    db.commit()
-
-    return success_response({})
-
-
-@router.get("/profiles/{profile_id}/docs")
-async def list_profile_documents(
-    profile_id: str,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """
-    List all documents generated for a resume profile.
-    """
-    profile = db.query(ResumeProfile).filter(
-        ResumeProfile.profile_id == profile_id
-    ).first()
-
-    if not profile:
-        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
-
-    verify_resource_ownership(current_user, profile.user_id)
-
-    documents = db.query(ResumeDocument).filter(
-        ResumeDocument.profile_id == profile_id
-    ).order_by(ResumeDocument.created_at.desc()).all()
-
-    doc_list = [
-        {
-            "doc_id": doc.doc_id,
-            "template_id": doc.template_id,
-            "status": doc.status.value,
-            "created_at": doc.created_at.isoformat() if doc.created_at else None
-        }
-        for doc in documents
-    ]
-
-    return success_response({
-        "list": doc_list,
-        "total": len(doc_list)
-    })
-
-
-@router.post("/profiles/{profile_id}/avatar")
-async def upload_avatar(
-    profile_id: str,
-    file: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """
-    Upload avatar image for a resume profile.
-    Accepts JPG/PNG images, max 2MB.
-    """
-    profile = db.query(ResumeProfile).filter(
-        ResumeProfile.profile_id == profile_id
-    ).first()
-
-    if not profile:
-        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
-
-    verify_resource_ownership(current_user, profile.user_id)
-
-    # Upload file using file service
-    result = await file_service.upload_avatar(
+    # Create document record
+    document = ResumeDocument(
+        profile_id=profile.profile_id,
         user_id=current_user.user_id,
-        profile_id=profile_id,
-        file=file
+        template_id=request.template_id,
+        render_data={
+            "html": render_result.get("data", {}).get("html", ""),
+            "meta": render_result.get("data", {}).get("meta", {})
+        },
+        export_meta=request.options or {}
     )
 
-    if not result.get("success"):
-        return error_response(ErrorCode.VALIDATION_ERROR, result.get("error", "上传失败"))
-
-    # Update profile with avatar URL
-    basic_info = profile.basic_info or {}
-    basic_info["avatar_url"] = result["avatar_url"]
-    profile.basic_info = basic_info
-    profile.version += 1
-
+    db.add(document)
     db.commit()
-    db.refresh(profile)
+    db.refresh(document)
 
     return success_response({
-        "avatar_url": result["avatar_url"],
-        "version": profile.version
+        "doc_id": document.doc_id,
+        "preview_html": render_result.get("data", {}).get("html", "")
     })
 
 
-@router.delete("/profiles/{profile_id}/avatar")
-async def delete_avatar(
-    profile_id: str,
+@document_router.get("/doc/{doc_id}")
+async def get_document(
+    doc_id: str,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Delete avatar image for a resume profile.
+    Get document details by ID.
     """
-    profile = db.query(ResumeProfile).filter(
-        ResumeProfile.profile_id == profile_id
+    document = db.query(ResumeDocument).filter(
+        ResumeDocument.doc_id == doc_id
     ).first()
 
-    if not profile:
-        return error_response(ErrorCode.NOT_FOUND, "简历不存在")
+    if not document:
+        return error_response(ErrorCode.NOT_FOUND, "文档不存在")
 
-    verify_resource_ownership(current_user, profile.user_id)
-
-    # Get current avatar URL
-    basic_info = profile.basic_info or {}
-    avatar_url = basic_info.get("avatar_url")
-
-    if avatar_url:
-        # Delete file
-        file_service.delete_avatar(current_user.user_id, avatar_url)
-
-        # Update profile
-        basic_info["avatar_url"] = None
-        profile.basic_info = basic_info
-        profile.version += 1
-
-        db.commit()
-        db.refresh(profile)
+    verify_resource_ownership(current_user, document.user_id)
 
     return success_response({
-        "version": profile.version
+        "doc_id": document.doc_id,
+        "profile_id": document.profile_id,
+        "template_id": document.template_id,
+        "status": document.status.value,
+        "render_data": document.render_data,
+        "created_at": document.created_at.isoformat() if document.created_at else None,
+        "updated_at": document.updated_at.isoformat() if document.updated_at else None
     })
+
+
+@document_router.get("/doc/{doc_id}/export")
+async def export_document(
+    doc_id: str,
+    format: str = Query("pdf"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Export document to PDF.
+    """
+    document = db.query(ResumeDocument).filter(
+        ResumeDocument.doc_id == doc_id
+    ).first()
+
+    if not document:
+        return error_response(ErrorCode.NOT_FOUND, "文档不存在")
+
+    verify_resource_ownership(current_user, document.user_id)
+
+    if format != "pdf":
+        return error_response(ErrorCode.VALIDATION_ERROR, "仅支持PDF格式")
+
+    # Get HTML from render_data
+    html = document.render_data.get("html", "")
+    if not html:
+        return error_response(ErrorCode.SERVER_ERROR, "文档内容为空")
+
+    # Export to PDF
+    template_service = TemplateService()
+    export_result = await template_service.export_pdf(
+        html=html,
+        options=document.export_meta
+    )
+
+    if not export_result.get("success"):
+        return error_response(
+            ErrorCode.SERVER_ERROR,
+            export_result.get("error_message", "导出失败")
+        )
+
+    # Return PDF URL or base64
+    return success_response(export_result.get("data"))
