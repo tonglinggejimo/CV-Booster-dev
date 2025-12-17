@@ -442,11 +442,10 @@
 </head>
 <body>
   <div class="resume-container">
-    <!-- Sidebar -->
     <aside class="sidebar">
       <div class="profile-section">
-        {% if profile.basic_info.avatar_url %}
-        <img src="{{ profile.basic_info.avatar_url | safe }}" alt="证件照" class="avatar-img">
+        {% if profile.basic_info.avatar_base64 or profile.basic_info.avatar_url %}
+        <img src="{{ profile.basic_info.avatar_base64 or profile.basic_info.avatar_url }}" alt="证件照" class="avatar-img">
         {% else %}
         <div class="avatar-placeholder">
           {{ (profile.basic_info.full_name or 'U')[0] }}
@@ -458,7 +457,6 @@
         {% endif %}
       </div>
 
-      <!-- Contact -->
       <div class="sidebar-section">
         <div class="sidebar-section-title">{% if language == 'en-US' %}Contact{% else %}联系方式{% endif %}</div>
         {% if profile.basic_info.email %}
@@ -499,7 +497,6 @@
         {% endif %}
       </div>
 
-      <!-- Skills -->
       {% if profile.skill_list and profile.skill_list|length > 0 %}
       <div class="sidebar-section">
         <div class="sidebar-section-title">{% if language == 'en-US' %}Skills{% else %}技术栈{% endif %}</div>
@@ -513,7 +510,6 @@
       </div>
       {% endif %}
 
-      <!-- Certificates -->
       {% if profile.certificate_list and profile.certificate_list|length > 0 %}
       <div class="sidebar-section">
         <div class="sidebar-section-title">{% if language == 'en-US' %}Certifications{% else %}证书{% endif %}</div>
@@ -526,7 +522,6 @@
       </div>
       {% endif %}
 
-      <!-- Languages / Extra -->
       {% if profile.extra_sections and profile.extra_sections.languages %}
       <div class="sidebar-section">
         <div class="sidebar-section-title">{% if language == 'en-US' %}Languages{% else %}语言{% endif %}</div>
@@ -539,9 +534,7 @@
       {% endif %}
     </aside>
 
-    <!-- Main Content -->
     <main class="main-content">
-      <!-- Summary -->
       {% if profile.summary %}
       <section class="section">
         <div class="section-header">
@@ -552,7 +545,6 @@
       </section>
       {% endif %}
 
-      <!-- Experience -->
       {% if profile.experience_list and profile.experience_list|length > 0 %}
       <section class="section">
         <div class="section-header">
@@ -593,7 +585,6 @@
       </section>
       {% endif %}
 
-      <!-- Projects -->
       {% if profile.project_list and profile.project_list|length > 0 %}
       <section class="section">
         <div class="section-header">
@@ -640,7 +631,6 @@
       </section>
       {% endif %}
 
-      <!-- Education -->
       {% if profile.education_list and profile.education_list|length > 0 %}
       <section class="section">
         <div class="section-header">
@@ -665,7 +655,6 @@
       </section>
       {% endif %}
 
-      <!-- Achievements -->
       {% if profile.achievement_list and profile.achievement_list|length > 0 %}
       <section class="section">
         <div class="section-header">

@@ -16,6 +16,7 @@
       box-sizing: border-box;
     }
 
+    /* Print Settings: handled by browser print engine */
     @page {
       size: A4;
       margin: 15mm;
@@ -26,48 +27,32 @@
       font-size: 10.5pt;
       line-height: 1.5;
       color: #333;
-      background: #fff;
+      /* Preview Background: Light Grey */
+      background: #f0f2f5;
     }
 
+    /* Resume Container: Simulates A4 paper on screen */
     .resume-container {
-      max-width: 210mm;
+      width: 210mm; /* Force A4 width */
+      min-height: 297mm; /* Force A4 height */
       margin: 0 auto;
+      background: #fff; /* Paper White */
+      
+      /* KEY FIX: Simulate @page margin using padding */
+      padding: 15mm; 
+      
+      /* Visual styling for preview */
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     }
 
     /* Header */
     .header {
-      display: flex;
-      align-items: flex-start;
-      gap: 16pt;
+      position: relative; /* <--- 关键修改 */
+      text-align: center;
       margin-bottom: 16pt;
       padding-bottom: 12pt;
       border-bottom: 1pt solid #333;
-    }
-
-    .header-avatar {
-      flex-shrink: 0;
-    }
-
-    .avatar-img {
-      width: 64pt;
-      height: 80pt;
-      object-fit: cover;
-      border-radius: 3pt;
-      border: 0.5pt solid #ddd;
-    }
-
-    .header-content {
-      flex: 1;
-      text-align: center;
-    }
-
-    .header.no-avatar {
-      display: block;
-      text-align: center;
-    }
-
-    .header.no-avatar .header-content {
-      text-align: center;
+      min-height: 30mm; /* 预留高度防止文字与照片重叠 */
     }
 
     .name {
@@ -92,11 +77,6 @@
     .contact-item {
       display: inline-flex;
       align-items: center;
-    }
-
-    .contact-separator {
-      color: #999;
-      margin: 0 2pt;
     }
 
     /* Sections */
@@ -268,10 +248,18 @@
       text-decoration: underline;
     }
 
-    /* Print */
+    /* Print Optimization - Resets layout for actual printing */
     @media print {
       body {
-        font-size: 10pt;
+        background: #fff;
+      }
+
+      .resume-container {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0; /* Remove simulated padding, let @page handle it */
+        box-shadow: none;
       }
 
       .section {
@@ -282,39 +270,43 @@
 </head>
 <body>
   <div class="resume-container">
-    <!-- Header -->
-    <header class="header {% if not profile.basic_info.avatar_url %}no-avatar{% endif %}">
-      {% if profile.basic_info.avatar_url %}
-      <div class="header-avatar">
-        <img src="{{ profile.basic_info.avatar_url | safe }}" alt="Photo" class="avatar-img">
-      </div>
+    <header class="header">
+
+      {% if profile.basic_info.avatar_base64 or profile.basic_info.avatar_url %}
+      <img src="{{ profile.basic_info.avatar_base64 or profile.basic_info.avatar_url }}" 
+           style="
+             position: absolute; 
+             right: 0; 
+             top: 0; 
+             width: 24mm; 
+             height: 32mm; 
+             object-fit: cover; 
+             border: 1px solid #333; 
+           " />
       {% endif %}
-      <div class="header-content">
-        <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
-        <div class="contact-row">
-          {% if profile.basic_info.location %}
-          <span class="contact-item">{{ profile.basic_info.location }}</span>
-          {% endif %}
-          {% if profile.basic_info.phone %}
-          <span class="contact-item">{{ profile.basic_info.phone }}</span>
-          {% endif %}
-          {% if profile.basic_info.email %}
-          <span class="contact-item">{{ profile.basic_info.email }}</span>
-          {% endif %}
-          {% if profile.basic_info.linkedin %}
-          <span class="contact-item">LinkedIn: {{ profile.basic_info.linkedin }}</span>
-          {% endif %}
-          {% if profile.basic_info.github %}
-          <span class="contact-item">GitHub: {{ profile.basic_info.github }}</span>
-          {% endif %}
-          {% if profile.basic_info.website %}
-          <span class="contact-item">{{ profile.basic_info.website }}</span>
-          {% endif %}
-        </div>
+      <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
+      <div class="contact-row">
+        {% if profile.basic_info.location %}
+        <span class="contact-item">{{ profile.basic_info.location }}</span>
+        {% endif %}
+        {% if profile.basic_info.phone %}
+        <span class="contact-item">{{ profile.basic_info.phone }}</span>
+        {% endif %}
+        {% if profile.basic_info.email %}
+        <span class="contact-item">{{ profile.basic_info.email }}</span>
+        {% endif %}
+        {% if profile.basic_info.linkedin %}
+        <span class="contact-item">LinkedIn: {{ profile.basic_info.linkedin }}</span>
+        {% endif %}
+        {% if profile.basic_info.github %}
+        <span class="contact-item">GitHub: {{ profile.basic_info.github }}</span>
+        {% endif %}
+        {% if profile.basic_info.website %}
+        <span class="contact-item">{{ profile.basic_info.website }}</span>
+        {% endif %}
       </div>
     </header>
 
-    <!-- Professional Summary -->
     {% if profile.summary %}
     <section class="section">
       <h2 class="section-title">Professional Summary</h2>
@@ -322,7 +314,6 @@
     </section>
     {% endif %}
 
-    <!-- Work Experience -->
     {% if profile.experience_list and profile.experience_list|length > 0 %}
     <section class="section">
       <h2 class="section-title">Professional Experience</h2>
@@ -358,7 +349,6 @@
     </section>
     {% endif %}
 
-    <!-- Projects -->
     {% if profile.project_list and profile.project_list|length > 0 %}
     <section class="section">
       <h2 class="section-title">Projects</h2>
@@ -389,7 +379,6 @@
     </section>
     {% endif %}
 
-    <!-- Education -->
     {% if profile.education_list and profile.education_list|length > 0 %}
     <section class="section">
       <h2 class="section-title">Education</h2>
@@ -415,7 +404,6 @@
     </section>
     {% endif %}
 
-    <!-- Skills -->
     {% if profile.skill_list and profile.skill_list|length > 0 %}
     <section class="section">
       <h2 class="section-title">Skills</h2>
@@ -430,7 +418,6 @@
     </section>
     {% endif %}
 
-    <!-- Certifications -->
     {% if profile.certificate_list and profile.certificate_list|length > 0 %}
     <section class="section">
       <h2 class="section-title">Certifications</h2>
@@ -445,7 +432,6 @@
     </section>
     {% endif %}
 
-    <!-- Awards & Achievements -->
     {% if profile.achievement_list and profile.achievement_list|length > 0 %}
     <section class="section">
       <h2 class="section-title">Awards & Achievements</h2>

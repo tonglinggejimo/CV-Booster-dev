@@ -371,6 +371,12 @@ function ResumeEditPage() {
             <h3>基本信息</h3>
           </div>
           <div className="section-body">
+            <Form.Item name={['basic_info', 'avatar_url']} hidden>
+              <Input />
+            </Form.Item>
+            <Form.Item name={['basic_info', 'avatar_base64']} hidden>
+              <Input />
+            </Form.Item>
             {/* Avatar Upload */}
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 24, marginBottom: 24 }}>
               <div style={{ textAlign: 'center' }}>
