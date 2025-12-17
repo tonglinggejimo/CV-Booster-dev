@@ -9,7 +9,8 @@ class TemplateService:
     """Service for rendering resume templates and exporting to PDF."""
 
     def __init__(self):
-        self.template_dir = os.path.join(os.path.dirname(__file__), "../../templates/engines")
+        # 模板目录位于项目根目录下的 templates/engines
+        self.template_dir = os.path.join(os.path.dirname(__file__), "../../../templates/engines")
         self.env = Environment(
             loader=FileSystemLoader(self.template_dir),
             autoescape=select_autoescape(['html', 'xml'])

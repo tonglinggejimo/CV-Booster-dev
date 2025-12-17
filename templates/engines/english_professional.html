@@ -202,6 +202,34 @@
       color: #333;
     }
 
+    /* Awards Multi-Column Grid */
+    .awards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4pt 20pt;
+      list-style: none;
+    }
+
+    .awards-grid li {
+      font-size: 9.5pt;
+      padding: 2pt 0;
+      padding-left: 12pt;
+      position: relative;
+      line-height: 1.4;
+    }
+
+    .awards-grid li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: #333;
+    }
+
+    .award-date {
+      color: #666;
+      font-size: 9pt;
+    }
+
     /* Links */
     a {
       color: #333;
@@ -386,11 +414,10 @@
     {% if profile.achievement_list and profile.achievement_list|length > 0 %}
     <section class="section">
       <h2 class="section-title">Awards & Achievements</h2>
-      <ul class="simple-list">
+      <ul class="awards-grid">
         {% for achievement in profile.achievement_list %}
         <li>
-          {{ achievement.name or achievement }}
-          {% if achievement.date %} ({{ achievement.date }}){% endif %}
+          {{ achievement.name or achievement }}{% if achievement.date %} <span class="award-date">({{ achievement.date }})</span>{% endif %}
         </li>
         {% endfor %}
       </ul>

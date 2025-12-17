@@ -207,6 +207,35 @@
       color: #1a1a1a;
     }
 
+    /* Achievements Grid - 紧凑多列布局 */
+    .achievements-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4pt 16pt;
+    }
+
+    .achievement-item {
+      font-size: 9pt;
+      color: #333;
+      padding: 2pt 0;
+      padding-left: 10pt;
+      position: relative;
+      line-height: 1.4;
+    }
+
+    .achievement-item::before {
+      content: "▪";
+      position: absolute;
+      left: 0;
+      color: #1a1a1a;
+      font-size: 8pt;
+    }
+
+    .achievement-date {
+      color: #666;
+      font-size: 8pt;
+    }
+
     /* Links */
     a {
       color: #1a1a1a;
@@ -412,12 +441,13 @@
     {% if profile.achievement_list and profile.achievement_list|length > 0 %}
     <section class="section">
       <h2 class="section-title">荣誉奖项</h2>
-      {% for achievement in profile.achievement_list %}
-      <div class="list-item">
-        {{ achievement.name or achievement }}
-        {% if achievement.date %} ({{ achievement.date }}){% endif %}
+      <div class="achievements-grid">
+        {% for achievement in profile.achievement_list %}
+        <div class="achievement-item">
+          {{ achievement.name or achievement }}{% if achievement.date %} <span class="achievement-date">({{ achievement.date }})</span>{% endif %}
+        </div>
+        {% endfor %}
       </div>
-      {% endfor %}
     </section>
     {% endif %}
   </div>

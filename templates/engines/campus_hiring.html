@@ -288,6 +288,60 @@
       font-size: 8pt;
     }
 
+    /* 荣誉奖项紧凑布局 */
+    .achievements-compact {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3pt;
+    }
+
+    .achievement-tag {
+      font-size: 7.5pt;
+      background: #f0f7ff;
+      color: #1e40af;
+      padding: 2pt 6pt;
+      border-radius: 3pt;
+      border: 1px solid #dbeafe;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .achievement-tag.highlight {
+      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+      color: #fff;
+      border: none;
+    }
+
+    /* 左栏荣誉奖项网格布局 */
+    .achievements-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6pt 12pt;
+    }
+
+    .achievement-grid-item {
+      font-size: 8.5pt;
+      color: #374151;
+      padding: 4pt 0;
+      padding-left: 14pt;
+      position: relative;
+      line-height: 1.4;
+    }
+
+    .achievement-grid-item::before {
+      content: "🏅";
+      position: absolute;
+      left: 0;
+      font-size: 9pt;
+    }
+
+    .achievement-grid-item .date {
+      color: #6b7280;
+      font-size: 7.5pt;
+    }
+
     /* Education Highlight */
     .edu-highlight {
       display: flex;
@@ -504,19 +558,6 @@
         </div>
         {% endif %}
 
-        <!-- Achievements -->
-        {% if profile.achievement_list and profile.achievement_list|length > 0 %}
-        <div class="info-card">
-          <div class="info-card-title">🏅 荣誉奖项</div>
-          {% for achievement in profile.achievement_list %}
-          <div class="info-item">
-            <span class="info-item-icon">★</span>
-            <span>{{ achievement.name or achievement }}{% if achievement.date %} ({{ achievement.date }}){% endif %}</span>
-          </div>
-          {% endfor %}
-        </div>
-        {% endif %}
-
         <!-- Extra Info -->
         <div class="info-card">
           <div class="info-card-title">📌 其他信息</div>
@@ -533,6 +574,20 @@
         </div>
       </div>
     </div>
+
+    <!-- Achievements - 全宽底部区域 -->
+    {% if profile.achievement_list and profile.achievement_list|length > 0 %}
+    <section class="section" style="margin-top: 16pt;">
+      <h2 class="section-title"><span class="section-icon">🏅</span>荣誉奖项</h2>
+      <div class="achievements-grid">
+        {% for achievement in profile.achievement_list %}
+        <div class="achievement-grid-item">
+          {{ achievement.name or achievement }}{% if achievement.date %} <span class="date">({{ achievement.date }})</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
   </div>
 </body>
 </html>
