@@ -18,9 +18,13 @@ import {
   DeleteOutlined,
   MoreOutlined,
   FileTextOutlined,
+  FontSizeOutlined,
 } from '@ant-design/icons'
 import { resumeApi } from '../services/api'
 import dayjs from 'dayjs'
+
+// 引入 MenuProps 类型用于类型检查 (可选，但为了解决你的报错，下面的 getMenuItems 写法最关键)
+import type { MenuProps } from 'antd'
 
 interface ResumeItem {
   profile_id: string
@@ -81,32 +85,39 @@ function ResumeListPage() {
     }
   }
 
-  const getMenuItems = (resume: ResumeItem) => [
+  // [关键修复]：将 domEvent 类型改为 any，解决 MouseEvent 和 KeyboardEvent 的类型冲突
+  const getMenuItems = (resume: ResumeItem): MenuProps['items'] => [
     {
       key: 'edit',
       icon: <EditOutlined />,
-      label: '编辑',
-      onClick: () => navigate(`/resume/edit/${resume.profile_id}`),
+      label: '编辑内容',
+      // 这里使用 any 是最简单有效的，因为我们只关心 stopPropagation
+      onClick: ({ domEvent }: { domEvent: any }) => {
+        domEvent.stopPropagation()
+        navigate(`/resume/edit/${resume.profile_id}`)
+      },
     },
     {
       key: 'rename',
-      icon: <EditOutlined />,
+      icon: <FontSizeOutlined />,
       label: '重命名',
-      onClick: () => {
+      onClick: ({ domEvent }: { domEvent: any }) => {
+        domEvent.stopPropagation()
         setSelectedResume(resume)
         setNewTitle(resume.title || '')
         setRenameModalVisible(true)
       },
     },
     {
-      type: 'divider' as const,
+      type: 'divider',
     },
     {
       key: 'delete',
       icon: <DeleteOutlined />,
-      label: '删除',
+      label: '删除简历',
       danger: true,
-      onClick: () => {
+      onClick: ({ domEvent }: { domEvent: any }) => {
+        domEvent.stopPropagation()
         setSelectedResume(resume)
         setDeleteModalVisible(true)
       },
@@ -161,6 +172,7 @@ function ResumeListPage() {
                 <Card
                   className="resume-card"
                   hoverable
+                  // 点击卡片主体仍然跳转
                   onClick={() => navigate(`/resume/edit/${resume.profile_id}`)}
                   actions={[
                     <EditOutlined
@@ -250,6 +262,7 @@ function ResumeListPage() {
           onChange={(e) => setNewTitle(e.target.value)}
           placeholder="请输入简历名称"
           size="large"
+          onPressEnter={handleRename}
         />
       </Modal>
     </div>
