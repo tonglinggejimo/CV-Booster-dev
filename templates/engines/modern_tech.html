@@ -71,6 +71,16 @@
       text-transform: uppercase;
     }
 
+    .avatar-img {
+      width: 72pt;
+      height: 90pt;
+      border-radius: 6pt;
+      object-fit: cover;
+      margin: 0 auto 12pt;
+      display: block;
+      border: 2pt solid rgba(255, 255, 255, 0.2);
+    }
+
     .sidebar-name {
       font-size: 14pt;
       font-weight: 700;
@@ -435,9 +445,13 @@
     <!-- Sidebar -->
     <aside class="sidebar">
       <div class="profile-section">
+        {% if profile.basic_info.avatar_url %}
+        <img src="{{ profile.basic_info.avatar_url }}" alt="证件照" class="avatar-img">
+        {% else %}
         <div class="avatar-placeholder">
           {{ (profile.basic_info.full_name or 'U')[0] }}
         </div>
+        {% endif %}
         <div class="sidebar-name">{{ profile.basic_info.full_name or '' }}</div>
         {% if profile.target_position %}
         <div class="sidebar-title">{{ profile.target_position }}</div>

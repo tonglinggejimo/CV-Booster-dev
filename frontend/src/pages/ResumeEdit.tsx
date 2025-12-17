@@ -12,6 +12,8 @@ import {
   Col,
   Select,
   Modal,
+  Upload,
+  Avatar,
 } from 'antd'
 import {
   PlusOutlined,
@@ -19,7 +21,11 @@ import {
   SaveOutlined,
   EyeOutlined,
   RobotOutlined,
+  UserOutlined,
+  CameraOutlined,
+  LoadingOutlined,
 } from '@ant-design/icons'
+import type { UploadProps } from 'antd'
 import { resumeApi, templateApi, documentApi, llmApi } from '../services/api'
 
 const { TextArea } = Input
@@ -40,6 +46,8 @@ function ResumeEditPage() {
   const [previewModalVisible, setPreviewModalVisible] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<string>('')
   const [generating, setGenerating] = useState(false)
+  const [avatarUploading, setAvatarUploading] = useState(false)
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const navigate = useNavigate()
 
   const [form] = Form.useForm()
@@ -55,14 +63,85 @@ function ResumeEditPage() {
         resumeApi.get(profileId!),
         templateApi.list(),
       ])
-      setProfileData(profileRes.data.data)
+      const data = profileRes.data.data
+      setProfileData(data)
       setTemplates(templateRes.data.data.list)
-      form.setFieldsValue(profileRes.data.data)
+      setAvatarUrl(data.basic_info?.avatar_url || null)
+      form.setFieldsValue(data)
     } catch (error) {
       // Error handled by interceptor
     } finally {
       setLoading(false)
     }
+  }
+
+  // Avatar upload handler
+  const handleAvatarUpload = async (file: File) => {
+    // Validate file type
+    const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png'
+    if (!isJpgOrPng) {
+      message.error('只能上传 JPG/PNG 格式的图片')
+      return false
+    }
+
+    // Validate file size (2MB)
+    const isLt2M = file.size / 1024 / 1024 < 2
+    if (!isLt2M) {
+      message.error('图片大小不能超过 2MB')
+      return false
+    }
+
+    setAvatarUploading(true)
+    try {
+      const response = await resumeApi.uploadAvatar(profileId!, file)
+      const { avatar_url } = response.data.data
+      setAvatarUrl(avatar_url)
+      // Update form data
+      const currentBasicInfo = form.getFieldValue('basic_info') || {}
+      form.setFieldsValue({
+        basic_info: { ...currentBasicInfo, avatar_url },
+      })
+      message.success('证件照上传成功')
+      // Refresh to get new version
+      fetchData()
+    } catch (error) {
+      // Error handled by interceptor
+    } finally {
+      setAvatarUploading(false)
+    }
+    return false // Prevent default upload behavior
+  }
+
+  // Avatar delete handler
+  const handleAvatarDelete = async () => {
+    Modal.confirm({
+      title: '删除证件照',
+      content: '确定要删除当前证件照吗？',
+      okText: '确定',
+      cancelText: '取消',
+      onOk: async () => {
+        try {
+          await resumeApi.deleteAvatar(profileId!)
+          setAvatarUrl(null)
+          // Update form data
+          const currentBasicInfo = form.getFieldValue('basic_info') || {}
+          form.setFieldsValue({
+            basic_info: { ...currentBasicInfo, avatar_url: null },
+          })
+          message.success('证件照已删除')
+          fetchData()
+        } catch (error) {
+          // Error handled by interceptor
+        }
+      },
+    })
+  }
+
+  const uploadProps: UploadProps = {
+    name: 'file',
+    showUploadList: false,
+    accept: 'image/jpeg,image/png',
+    beforeUpload: handleAvatarUpload,
   }
 
   const handleSave = async () => {
@@ -270,26 +349,92 @@ function ResumeEditPage() {
             <h3>基本信息</h3>
           </div>
           <div className="section-body">
-            <Row gutter={16}>
-              <Col span={8}>
-                <Form.Item name="title" label="简历名称">
-                  <Input placeholder="例如：前端开发-社招版" />
-                </Form.Item>
-              </Col>
-              <Col span={8}>
-                <Form.Item name="target_position" label="目标岗位">
-                  <Input placeholder="例如：前端工程师" />
-                </Form.Item>
-              </Col>
-              <Col span={8}>
-                <Form.Item name="language" label="语言">
-                  <Select>
-                    <Select.Option value="zh-CN">中文</Select.Option>
-                    <Select.Option value="en-US">English</Select.Option>
-                  </Select>
-                </Form.Item>
-              </Col>
-            </Row>
+            {/* Avatar Upload */}
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 24, marginBottom: 24 }}>
+              <div style={{ textAlign: 'center' }}>
+                <Upload {...uploadProps}>
+                  <div
+                    style={{
+                      width: 120,
+                      height: 150,
+                      border: '2px dashed var(--color-pearl)',
+                      borderRadius: 8,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      overflow: 'hidden',
+                      background: avatarUrl ? 'transparent' : 'var(--color-cream)',
+                      transition: 'all 0.3s',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = 'var(--color-accent)'
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = 'var(--color-pearl)'
+                    }}
+                  >
+                    {avatarUploading ? (
+                      <LoadingOutlined style={{ fontSize: 32, color: 'var(--color-accent)' }} />
+                    ) : avatarUrl ? (
+                      <img
+                        src={avatarUrl}
+                        alt="证件照"
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                        }}
+                      />
+                    ) : (
+                      <>
+                        <CameraOutlined style={{ fontSize: 32, color: 'var(--color-stone)' }} />
+                        <span style={{ marginTop: 8, color: 'var(--color-stone)', fontSize: 12 }}>
+                          上传证件照
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </Upload>
+                {avatarUrl && (
+                  <Button
+                    type="link"
+                    danger
+                    size="small"
+                    onClick={handleAvatarDelete}
+                    style={{ marginTop: 8 }}
+                  >
+                    删除照片
+                  </Button>
+                )}
+                <div style={{ fontSize: 11, color: 'var(--color-stone)', marginTop: 4 }}>
+                  JPG/PNG, 最大 2MB
+                </div>
+              </div>
+              <div style={{ flex: 1 }}>
+                <Row gutter={16}>
+                  <Col span={8}>
+                    <Form.Item name="title" label="简历名称">
+                      <Input placeholder="例如：前端开发-社招版" />
+                    </Form.Item>
+                  </Col>
+                  <Col span={8}>
+                    <Form.Item name="target_position" label="目标岗位">
+                      <Input placeholder="例如：前端工程师" />
+                    </Form.Item>
+                  </Col>
+                  <Col span={8}>
+                    <Form.Item name="language" label="语言">
+                      <Select>
+                        <Select.Option value="zh-CN">中文</Select.Option>
+                        <Select.Option value="en-US">English</Select.Option>
+                      </Select>
+                    </Form.Item>
+                  </Col>
+                </Row>
+              </div>
+            </div>
 
             <Divider style={{ borderColor: 'var(--color-pearl)' }}>个人信息</Divider>
 

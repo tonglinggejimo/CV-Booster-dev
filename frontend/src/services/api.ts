@@ -216,6 +216,26 @@ export const resumeApi = {
     api.get<ApiResponse<{ list: any[]; total: number }>>(
       `/resume/profiles/${profileId}/docs`
     ),
+
+  // Avatar upload/delete
+  uploadAvatar: (profileId: string, file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return api.post<ApiResponse<{ avatar_url: string; version: number }>>(
+      `/resume/profiles/${profileId}/avatar`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    )
+  },
+
+  deleteAvatar: (profileId: string) =>
+    api.delete<ApiResponse<{ version: number }>>(
+      `/resume/profiles/${profileId}/avatar`
+    ),
 }
 
 // LLM Guide APIs (use longer timeout for AI processing)

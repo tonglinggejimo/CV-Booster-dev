@@ -36,10 +36,38 @@
 
     /* Header */
     .header {
-      text-align: center;
+      display: flex;
+      align-items: flex-start;
+      gap: 16pt;
       margin-bottom: 16pt;
       padding-bottom: 12pt;
       border-bottom: 1pt solid #333;
+    }
+
+    .header-avatar {
+      flex-shrink: 0;
+    }
+
+    .avatar-img {
+      width: 64pt;
+      height: 80pt;
+      object-fit: cover;
+      border-radius: 3pt;
+      border: 0.5pt solid #ddd;
+    }
+
+    .header-content {
+      flex: 1;
+      text-align: center;
+    }
+
+    .header.no-avatar {
+      display: block;
+      text-align: center;
+    }
+
+    .header.no-avatar .header-content {
+      text-align: center;
     }
 
     .name {
@@ -255,27 +283,34 @@
 <body>
   <div class="resume-container">
     <!-- Header -->
-    <header class="header">
-      <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
-      <div class="contact-row">
-        {% if profile.basic_info.location %}
-        <span class="contact-item">{{ profile.basic_info.location }}</span>
-        {% endif %}
-        {% if profile.basic_info.phone %}
-        <span class="contact-item">{{ profile.basic_info.phone }}</span>
-        {% endif %}
-        {% if profile.basic_info.email %}
-        <span class="contact-item">{{ profile.basic_info.email }}</span>
-        {% endif %}
-        {% if profile.basic_info.linkedin %}
-        <span class="contact-item">LinkedIn: {{ profile.basic_info.linkedin }}</span>
-        {% endif %}
-        {% if profile.basic_info.github %}
-        <span class="contact-item">GitHub: {{ profile.basic_info.github }}</span>
-        {% endif %}
-        {% if profile.basic_info.website %}
-        <span class="contact-item">{{ profile.basic_info.website }}</span>
-        {% endif %}
+    <header class="header {% if not profile.basic_info.avatar_url %}no-avatar{% endif %}">
+      {% if profile.basic_info.avatar_url %}
+      <div class="header-avatar">
+        <img src="{{ profile.basic_info.avatar_url }}" alt="Photo" class="avatar-img">
+      </div>
+      {% endif %}
+      <div class="header-content">
+        <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
+        <div class="contact-row">
+          {% if profile.basic_info.location %}
+          <span class="contact-item">{{ profile.basic_info.location }}</span>
+          {% endif %}
+          {% if profile.basic_info.phone %}
+          <span class="contact-item">{{ profile.basic_info.phone }}</span>
+          {% endif %}
+          {% if profile.basic_info.email %}
+          <span class="contact-item">{{ profile.basic_info.email }}</span>
+          {% endif %}
+          {% if profile.basic_info.linkedin %}
+          <span class="contact-item">LinkedIn: {{ profile.basic_info.linkedin }}</span>
+          {% endif %}
+          {% if profile.basic_info.github %}
+          <span class="contact-item">GitHub: {{ profile.basic_info.github }}</span>
+          {% endif %}
+          {% if profile.basic_info.website %}
+          <span class="contact-item">{{ profile.basic_info.website }}</span>
+          {% endif %}
+        </div>
       </div>
     </header>
 

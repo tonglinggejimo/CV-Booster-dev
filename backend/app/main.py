@@ -151,6 +151,10 @@ async def get_user_me(request: Request):
 if os.path.exists(settings.PDF_OUTPUT_DIR):
     app.mount("/api/files", StaticFiles(directory=settings.PDF_OUTPUT_DIR), name="files")
 
+# Mount uploads directory for avatar images
+os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
+
 
 # Startup event
 @app.on_event("startup")

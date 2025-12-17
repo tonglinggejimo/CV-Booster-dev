@@ -25,6 +25,9 @@ aiohttp==3.9.1
 # PDF generation
 playwright==1.41.0
 
+# Image processing
+Pillow>=10.0.0
+
 # Utilities
 python-dotenv==1.0.0
 uuid6==2024.1.12

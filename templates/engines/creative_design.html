@@ -123,6 +123,30 @@
       border: 3pt solid #fff;
     }
 
+    .avatar-photo-frame {
+      width: 90pt;
+      height: 112pt;
+      margin: 0 auto 12pt;
+      position: relative;
+    }
+
+    .avatar-photo-frame::before {
+      content: "";
+      position: absolute;
+      inset: -4pt;
+      background: linear-gradient(135deg, #ff6b6b 0%, #feca57 50%, #48dbfb 100%);
+      border-radius: 8pt;
+      z-index: -1;
+    }
+
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 4pt;
+      border: 3pt solid #fff;
+    }
+
     .header-right {
       display: flex;
       flex-direction: column;
@@ -509,11 +533,17 @@
     <!-- Header -->
     <header class="header">
       <div class="header-left">
+        {% if profile.basic_info.avatar_url %}
+        <div class="avatar-photo-frame">
+          <img src="{{ profile.basic_info.avatar_url }}" alt="证件照" class="avatar-img">
+        </div>
+        {% else %}
         <div class="avatar-frame">
           <div class="avatar">
             {{ (profile.basic_info.full_name or 'U')[0] }}
           </div>
         </div>
+        {% endif %}
       </div>
       <div class="header-right">
         <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>

@@ -47,6 +47,20 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 16pt;
+    }
+
+    .header-avatar {
+      flex-shrink: 0;
+    }
+
+    .header-avatar .avatar-img {
+      width: 68pt;
+      height: 85pt;
+      object-fit: cover;
+      border-radius: 4pt;
+      border: 2pt solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 2pt 8pt rgba(0, 0, 0, 0.15);
     }
 
     .header-left {
@@ -391,6 +405,11 @@
     <!-- Header -->
     <header class="header">
       <div class="header-content">
+        {% if profile.basic_info.avatar_url %}
+        <div class="header-avatar">
+          <img src="{{ profile.basic_info.avatar_url }}" alt="证件照" class="avatar-img">
+        </div>
+        {% endif %}
         <div class="header-left">
           <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
           {% if profile.target_position %}
