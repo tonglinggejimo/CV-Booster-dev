@@ -88,10 +88,13 @@ function AIGuidePage() {
 
   // Step 2: Submit answers
   const handleAnswerSubmit = async () => {
-    const requiredFields = missingQuestions.filter((q) => q.required)
-    const missingAnswers = requiredFields.filter(
-      (q) => !answers[q.field_path]?.trim()
-    )
+    // 检查必填项 - 使用带 index 的 key 格式
+    const missingAnswers = missingQuestions
+      .filter((q) => q.required)
+      .filter((q, index) => {
+        const answerKey = `${q.field_path}_${index}`
+        return !answers[answerKey]?.trim()
+      })
 
     if (missingAnswers.length > 0) {
       llmLogger.warn('Missing required answers', {
@@ -103,9 +106,17 @@ function AIGuidePage() {
 
     setLoading(true)
     try {
-      const answersArray = Object.entries(answers)
-        .filter(([_, value]) => value.trim())
-        .map(([field_path, answer_text]) => ({ field_path, answer_text }))
+      // 将带 index 的 key 转换回原始的 field_path
+      const answersArray = missingQuestions
+        .map((q, index) => {
+          const answerKey = `${q.field_path}_${index}`
+          const value = answers[answerKey]?.trim()
+          if (value) {
+            return { field_path: q.field_path, answer_text: value }
+          }
+          return null
+        })
+        .filter((item): item is { field_path: string; answer_text: string } => item !== null)
 
       const response = await llmApi.answer({
         session_id: sessionId,
@@ -265,31 +276,36 @@ function AIGuidePage() {
 
               {missingQuestions.length > 0 ? (
                 <div className="questions-section">
-                  {missingQuestions.map((question, index) => (
-                    <div key={question.field_path} className="question-item">
-                      <div className="question-label">
-                        <span className="question-number">{index + 1}.</span>
-                        {question.question}
-                        {question.required && (
-                          <span className="required">*</span>
+                  {missingQuestions.map((question, index) => {
+                    // 使用 index 作为 key 的一部分，避免重复 field_path 导致的 key 冲突
+                    // 同时使用带 index 的 key 来存储答案，确保每个输入框独立
+                    const answerKey = `${question.field_path}_${index}`
+                    return (
+                      <div key={answerKey} className="question-item">
+                        <div className="question-label">
+                          <span className="question-number">{index + 1}.</span>
+                          {question.question}
+                          {question.required && (
+                            <span className="required">*</span>
+                          )}
+                        </div>
+                        <Input
+                          value={answers[answerKey] || ''}
+                          onChange={(e) =>
+                            setAnswers({
+                              ...answers,
+                              [answerKey]: e.target.value,
+                            })
+                          }
+                          placeholder={question.hint || '请输入（可选）'}
+                          size="large"
+                        />
+                        {question.hint && (
+                          <div className="question-hint">{question.hint}</div>
                         )}
                       </div>
-                      <Input
-                        value={answers[question.field_path] || ''}
-                        onChange={(e) =>
-                          setAnswers({
-                            ...answers,
-                            [question.field_path]: e.target.value,
-                          })
-                        }
-                        placeholder={question.hint || '请输入（可选）'}
-                        size="large"
-                      />
-                      {question.hint && (
-                        <div className="question-hint">{question.hint}</div>
-                      )}
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               ) : (
                 <div className="no-questions">

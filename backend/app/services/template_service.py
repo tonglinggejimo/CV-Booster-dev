@@ -1,5 +1,6 @@
 import os
 import uuid
+import base64
 from typing import Optional, Dict, Any
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from app.core.config import settings
@@ -16,6 +17,66 @@ class TemplateService:
             autoescape=select_autoescape(['html', 'xml'])
         )
 
+    def _convert_avatar_to_base64(self, profile_data: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Ensure avatar is available as base64 data URI for PDF rendering.
+        First checks for avatar_base64, then falls back to converting avatar_url.
+        """
+        basic_info = profile_data.get("basic_info") or {}
+
+        # If avatar_base64 already exists, use it directly
+        avatar_base64 = basic_info.get("avatar_base64")
+        if avatar_base64 and avatar_base64.startswith("data:image"):
+            # Update avatar_url to use base64 for template rendering
+            profile_data = dict(profile_data)
+            profile_data["basic_info"] = dict(basic_info)
+            profile_data["basic_info"]["avatar_url"] = avatar_base64
+            print(f"[DEBUG] Using avatar_base64, length: {len(avatar_base64)}")
+            return profile_data
+
+        # Fall back to converting avatar_url to base64
+        avatar_url = basic_info.get("avatar_url")
+        if not avatar_url:
+            print("[DEBUG] No avatar_url found in basic_info")
+            return profile_data
+
+        print(f"[DEBUG] Converting avatar_url to base64: {avatar_url}")
+
+        try:
+            # Avatar URL format: /uploads/avatars/{user_id}/{filename}
+            # Convert to file path
+            if avatar_url.startswith("/uploads/"):
+                # Remove leading /uploads/ to get relative path
+                relative_path = avatar_url[9:]  # Remove "/uploads/"
+                file_path = os.path.join(settings.UPLOAD_DIR, relative_path)
+                print(f"[DEBUG] Looking for file at: {file_path}")
+
+                if os.path.exists(file_path):
+                    with open(file_path, "rb") as f:
+                        image_data = f.read()
+
+                    # Determine mime type
+                    mime_type = "image/jpeg"
+                    if file_path.lower().endswith(".png"):
+                        mime_type = "image/png"
+
+                    # Convert to base64 data URI
+                    base64_data = base64.b64encode(image_data).decode("utf-8")
+                    data_uri = f"data:{mime_type};base64,{base64_data}"
+
+                    # Update profile data with base64 avatar
+                    profile_data = dict(profile_data)
+                    profile_data["basic_info"] = dict(basic_info)
+                    profile_data["basic_info"]["avatar_url"] = data_uri
+                    print(f"[DEBUG] Converted to base64, length: {len(data_uri)}")
+                else:
+                    print(f"[DEBUG] File not found: {file_path}")
+        except Exception as e:
+            # If conversion fails, keep original URL
+            print(f"Failed to convert avatar to base64: {e}")
+
+        return profile_data
+
     async def render_resume(
         self,
         template_id: str,
@@ -28,6 +89,9 @@ class TemplateService:
         """
         options = options or {}
         language = options.get("language", profile_data.get("language", "zh-CN"))
+
+        # Convert avatar URL to base64 for PDF rendering
+        profile_data = self._convert_avatar_to_base64(profile_data)
 
         # Map template_id to template file
         template_files = {

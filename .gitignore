@@ -13,3 +13,4 @@ backend/app/services/__pycache__
 frontend/node_modules
 frontend/venv
 backend/uploads
+backend/resume_platform.db

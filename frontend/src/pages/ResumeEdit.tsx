@@ -27,6 +27,7 @@ import {
 } from '@ant-design/icons'
 import type { UploadProps } from 'antd'
 import { resumeApi, templateApi, documentApi, llmApi } from '../services/api'
+import AvatarCropper from '../components/AvatarCropper'
 
 const { TextArea } = Input
 
@@ -48,6 +49,9 @@ function ResumeEditPage() {
   const [generating, setGenerating] = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  // Cropper state
+  const [cropperVisible, setCropperVisible] = useState(false)
+  const [cropImageFile, setCropImageFile] = useState<File | null>(null)
   const navigate = useNavigate()
 
   const [form] = Form.useForm()
@@ -66,7 +70,9 @@ function ResumeEditPage() {
       const data = profileRes.data.data
       setProfileData(data)
       setTemplates(templateRes.data.data.list)
-      setAvatarUrl(data.basic_info?.avatar_url || null)
+      // Use avatar_base64 if available, otherwise fall back to avatar_url
+      const displayAvatar = data.basic_info?.avatar_base64 || data.basic_info?.avatar_url || null
+      setAvatarUrl(displayAvatar)
       form.setFieldsValue(data)
     } catch (error) {
       // Error handled by interceptor
@@ -75,7 +81,7 @@ function ResumeEditPage() {
     }
   }
 
-  // Avatar upload handler
+  // Avatar upload handler - open cropper instead of direct upload
   const handleAvatarUpload = async (file: File) => {
     // Validate file type
     const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png'
@@ -91,15 +97,25 @@ function ResumeEditPage() {
       return false
     }
 
+    // Open cropper modal
+    setCropImageFile(file)
+    setCropperVisible(true)
+    return false // Prevent default upload behavior
+  }
+
+  // Handle cropped image upload
+  const handleCropComplete = async (croppedImageData: string) => {
+    setCropperVisible(false)
     setAvatarUploading(true)
     try {
-      const response = await resumeApi.uploadAvatar(profileId!, file)
-      const { avatar_url } = response.data.data
-      setAvatarUrl(avatar_url)
-      // Update form data
+      const response = await resumeApi.uploadCroppedAvatar(profileId!, croppedImageData)
+      const { avatar_url, avatar_base64 } = response.data.data
+      // Use base64 for display (works immediately without server request)
+      setAvatarUrl(avatar_base64 || avatar_url)
+      // Update form data with both url and base64
       const currentBasicInfo = form.getFieldValue('basic_info') || {}
       form.setFieldsValue({
-        basic_info: { ...currentBasicInfo, avatar_url },
+        basic_info: { ...currentBasicInfo, avatar_url, avatar_base64 },
       })
       message.success('证件照上传成功')
       // Refresh to get new version
@@ -108,8 +124,14 @@ function ResumeEditPage() {
       // Error handled by interceptor
     } finally {
       setAvatarUploading(false)
+      setCropImageFile(null)
     }
-    return false // Prevent default upload behavior
+  }
+
+  // Handle cropper cancel
+  const handleCropCancel = () => {
+    setCropperVisible(false)
+    setCropImageFile(null)
   }
 
   // Avatar delete handler
@@ -123,10 +145,10 @@ function ResumeEditPage() {
         try {
           await resumeApi.deleteAvatar(profileId!)
           setAvatarUrl(null)
-          // Update form data
+          // Update form data - clear both url and base64
           const currentBasicInfo = form.getFieldValue('basic_info') || {}
           form.setFieldsValue({
-            basic_info: { ...currentBasicInfo, avatar_url: null },
+            basic_info: { ...currentBasicInfo, avatar_url: null, avatar_base64: null },
           })
           message.success('证件照已删除')
           fetchData()
@@ -409,7 +431,7 @@ function ResumeEditPage() {
                   </Button>
                 )}
                 <div style={{ fontSize: 11, color: 'var(--color-stone)', marginTop: 4 }}>
-                  JPG/PNG, 最大 2MB
+                  JPG/PNG, 最大 2MB, 支持裁剪
                 </div>
               </div>
               <div style={{ flex: 1 }}>
@@ -566,6 +588,14 @@ function ResumeEditPage() {
           </Select>
         </Form.Item>
       </Modal>
+
+      {/* Avatar Cropper Modal */}
+      <AvatarCropper
+        visible={cropperVisible}
+        imageFile={cropImageFile}
+        onCancel={handleCropCancel}
+        onCropComplete={handleCropComplete}
+      />
     </div>
   )
 }

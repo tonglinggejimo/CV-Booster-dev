@@ -1,6 +1,8 @@
 import os
 import uuid
 import imghdr
+import base64
+import re
 from typing import Optional, Tuple
 from fastapi import UploadFile
 from PIL import Image
@@ -199,6 +201,97 @@ class FileService:
             return {
                 "success": False,
                 "error": f"删除失败: {str(e)}"
+            }
+
+    def upload_cropped_avatar(
+        self,
+        user_id: str,
+        profile_id: str,
+        image_data: str
+    ) -> dict:
+        """
+        Upload a cropped avatar image from base64 data.
+
+        Args:
+            user_id: The user's ID
+            profile_id: The resume profile ID
+            image_data: Base64 encoded image data (with or without data URI prefix)
+
+        Returns:
+            dict with success status, avatar_url, and avatar_base64
+        """
+        try:
+            # Parse base64 data - handle data URI format
+            # e.g., "data:image/jpeg;base64,/9j/4AAQSkZJRg..."
+            if image_data.startswith('data:'):
+                # Extract mime type and base64 content
+                match = re.match(r'data:image/(jpeg|png|jpg);base64,(.+)', image_data)
+                if not match:
+                    return {
+                        "success": False,
+                        "error": "不支持的图片格式，请上传 JPG 或 PNG 格式"
+                    }
+                base64_content = match.group(2)
+            else:
+                # Assume raw base64 without prefix
+                base64_content = image_data
+
+            # Decode base64
+            try:
+                file_content = base64.b64decode(base64_content)
+            except Exception:
+                return {
+                    "success": False,
+                    "error": "无效的图片数据"
+                }
+
+            # Validate file size
+            if not self._validate_file_size(file_content):
+                return {
+                    "success": False,
+                    "error": f"文件大小超过限制 (最大 {self.MAX_FILE_SIZE // 1024 // 1024}MB)"
+                }
+
+            # Validate image type using magic bytes
+            detected_type = self._validate_image_type(file_content)
+            if not detected_type:
+                return {
+                    "success": False,
+                    "error": "不支持的图片格式，请上传 JPG 或 PNG 格式"
+                }
+
+            # Process image (resize, compress, convert to RGB)
+            processed_content, output_format = self._process_image(file_content)
+
+            # Generate unique filename
+            filename = f"{profile_id}_{uuid.uuid4().hex[:8]}.jpg"
+            user_dir = self._get_user_avatar_dir(user_id)
+            file_path = os.path.join(user_dir, filename)
+
+            # Delete old avatar if exists
+            self._delete_user_avatars(user_id, profile_id)
+
+            # Save file
+            with open(file_path, 'wb') as f:
+                f.write(processed_content)
+
+            # Generate URL
+            avatar_url = f"/uploads/avatars/{user_id}/{filename}"
+
+            # Generate base64 data URI for direct embedding
+            avatar_base64 = f"data:image/jpeg;base64,{base64.b64encode(processed_content).decode('utf-8')}"
+
+            return {
+                "success": True,
+                "avatar_url": avatar_url,
+                "avatar_base64": avatar_base64,
+                "filename": filename
+            }
+
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"上传失败: {str(e)}"
             }
 
 

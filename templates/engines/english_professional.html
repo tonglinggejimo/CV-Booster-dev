@@ -286,7 +286,7 @@
     <header class="header {% if not profile.basic_info.avatar_url %}no-avatar{% endif %}">
       {% if profile.basic_info.avatar_url %}
       <div class="header-avatar">
-        <img src="{{ profile.basic_info.avatar_url }}" alt="Photo" class="avatar-img">
+        <img src="{{ profile.basic_info.avatar_url | safe }}" alt="Photo" class="avatar-img">
       </div>
       {% endif %}
       <div class="header-content">

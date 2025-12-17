@@ -282,10 +282,15 @@ async def delete_avatar(
         # Delete file
         file_service.delete_avatar(current_user.user_id, avatar_url)
 
-        # Update profile
+        # Update profile - clear both url and base64
         basic_info["avatar_url"] = None
+        basic_info["avatar_base64"] = None
         profile.basic_info = basic_info
         profile.version += 1
+
+        # Force SQLAlchemy to detect the change in JSON field
+        from sqlalchemy.orm.attributes import flag_modified
+        flag_modified(profile, "basic_info")
 
         db.commit()
         db.refresh(profile)

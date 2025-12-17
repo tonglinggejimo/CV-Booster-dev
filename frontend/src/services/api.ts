@@ -232,6 +232,13 @@ export const resumeApi = {
     )
   },
 
+  // Upload cropped avatar (base64)
+  uploadCroppedAvatar: (profileId: string, imageData: string) =>
+    api.post<ApiResponse<{ avatar_url: string; avatar_base64: string; version: number }>>(
+      `/resume/profiles/${profileId}/avatar/cropped`,
+      { image_data: imageData }
+    ),
+
   deleteAvatar: (profileId: string) =>
     api.delete<ApiResponse<{ version: number }>>(
       `/resume/profiles/${profileId}/avatar`

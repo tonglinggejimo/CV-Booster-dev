@@ -407,7 +407,7 @@
       <div class="header-content">
         {% if profile.basic_info.avatar_url %}
         <div class="header-avatar">
-          <img src="{{ profile.basic_info.avatar_url }}" alt="证件照" class="avatar-img">
+          <img src="{{ profile.basic_info.avatar_url | safe }}" alt="证件照" class="avatar-img">
         </div>
         {% endif %}
         <div class="header-left">
