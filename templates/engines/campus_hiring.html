@@ -26,64 +26,61 @@
       font-size: 10pt;
       line-height: 1.55;
       color: #2c2c2c;
-      background: #fff;
+      background: #f0f2f5; 
     }
 
+    /* 核心容器修改 */
     .resume-container {
-      max-width: 210mm;
+      width: 210mm;
+      min-height: 297mm;
       margin: 0 auto;
+      background: #fff; 
+      padding: 10mm 12mm; 
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     }
 
-    /* Header - 带有颜色条的现代头部 */
+    /* Header - 优化后的 Flex 布局头部 */
     .header {
       background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
       color: #fff;
-      padding: 20pt 24pt;
+      /* 上 | 左右 | 下 (底部增加到 36pt 以留出蓝色空白) */
+      padding: 24pt 24pt 36pt; 
+      
+      /* 负边距抵消容器 padding */
       margin: -10mm -12mm 16pt -12mm;
-      width: calc(100% + 24mm);
+      width: calc(100% + 24mm); 
     }
 
     .header-content {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      gap: 16pt;
-    }
-
-    .header-avatar {
-      flex-shrink: 0;
-    }
-
-    .header-avatar .avatar-img {
-      width: 68pt;
-      height: 85pt;
-      object-fit: cover;
-      border-radius: 4pt;
-      border: 2pt solid rgba(255, 255, 255, 0.8);
-      box-shadow: 0 2pt 8pt rgba(0, 0, 0, 0.15);
+      align-items: center; /* [关键] 垂直居中对齐 */
+      gap: 16pt; /* 元素间距 */
     }
 
     .header-left {
-      flex: 1;
+      flex: 1; /* 占据剩余空间 */
     }
 
     .name {
-      font-size: 22pt;
+      font-size: 24pt;
       font-weight: 700;
-      margin-bottom: 4pt;
+      margin-bottom: 6pt;
       letter-spacing: 1pt;
+      line-height: 1.2;
     }
 
     .title {
       font-size: 11pt;
-      opacity: 0.9;
+      opacity: 0.95;
       font-weight: 400;
     }
 
     .header-right {
       text-align: right;
       font-size: 9pt;
-      line-height: 1.8;
+      line-height: 1.9;
+      white-space: nowrap; /* 防止联系方式换行太乱 */
     }
 
     .header-right a {
@@ -96,21 +93,31 @@
       width: 14pt;
       text-align: center;
       margin-right: 4pt;
+      opacity: 0.9;
     }
 
-    /* Main Content - 两栏布局 */
+    /* 头像区域样式 */
+    .header-avatar-box {
+      flex-shrink: 0; /* 防止照片被挤压 */
+      margin-left: 8pt;
+    }
+
+    .header-avatar-img {
+      width: 25mm; 
+      height: 35mm; 
+      object-fit: cover; 
+      border: 3px solid rgba(255, 255, 255, 0.9); /* 边框更柔和 */
+      border-radius: 6px; 
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      display: block;
+      background: #fff;
+    }
+
+    /* Main Content */
     .main-content {
       display: grid;
       grid-template-columns: 1fr 200pt;
       gap: 20pt;
-    }
-
-    .left-column {
-      /* 主要内容 */
-    }
-
-    .right-column {
-      /* 侧边栏 */
     }
 
     /* Section Styles */
@@ -186,12 +193,6 @@
       white-space: nowrap;
     }
 
-    .entry-meta {
-      font-size: 9pt;
-      color: #6b7280;
-      margin-bottom: 4pt;
-    }
-
     .entry-description {
       font-size: 9.5pt;
       line-height: 1.6;
@@ -223,40 +224,7 @@
       border-radius: 10pt;
     }
 
-    /* Skills Section (Right Column) */
-    .skill-category {
-      margin-bottom: 12pt;
-    }
-
-    .skill-category-title {
-      font-size: 9pt;
-      font-weight: 600;
-      color: #1f2937;
-      margin-bottom: 6pt;
-      padding-bottom: 3pt;
-      border-bottom: 1px solid #e5e7eb;
-    }
-
-    .skill-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4pt;
-    }
-
-    .skill-tag {
-      font-size: 8.5pt;
-      background: #f3f4f6;
-      color: #374151;
-      padding: 3pt 8pt;
-      border-radius: 4pt;
-    }
-
-    .skill-tag.highlight {
-      background: #2563eb;
-      color: #fff;
-    }
-
-    /* Info Card (Right Column) */
+    /* Info Card */
     .info-card {
       background: #f9fafb;
       padding: 12pt;
@@ -285,50 +253,47 @@
       flex-shrink: 0;
     }
 
-    /* List Items */
-    .list-item {
-      font-size: 9pt;
-      color: #374151;
-      padding: 4pt 0;
-      padding-left: 12pt;
-      position: relative;
-    }
-
-    .list-item::before {
-      content: "★";
-      position: absolute;
-      left: 0;
-      color: #2563eb;
-      font-size: 8pt;
-    }
-
-    /* 荣誉奖项紧凑布局 */
-    .achievements-compact {
+    .skill-list {
       display: flex;
       flex-wrap: wrap;
-      gap: 3pt;
+      gap: 4pt;
     }
 
-    .achievement-tag {
-      font-size: 7.5pt;
-      background: #f0f7ff;
-      color: #1e40af;
-      padding: 2pt 6pt;
-      border-radius: 3pt;
-      border: 1px solid #dbeafe;
-      white-space: nowrap;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .skill-tag {
+      font-size: 8.5pt;
+      background: #f3f4f6;
+      color: #374151;
+      padding: 3pt 8pt;
+      border-radius: 4pt;
     }
 
-    .achievement-tag.highlight {
-      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+    .skill-tag.highlight {
+      background: #2563eb;
       color: #fff;
-      border: none;
     }
 
-    /* 左栏荣誉奖项网格布局 */
+    /* Education Highlight */
+    .edu-highlight {
+      display: flex;
+      align-items: center;
+      gap: 8pt;
+      background: #fef3c7;
+      padding: 8pt 12pt;
+      border-radius: 6pt;
+      margin-top: 6pt;
+    }
+
+    .edu-highlight-icon {
+      color: #d97706;
+      font-size: 14pt;
+    }
+
+    .edu-highlight-text {
+      font-size: 9pt;
+      color: #92400e;
+    }
+
+    /* Achievements Grid */
     .achievements-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -356,28 +321,6 @@
       font-size: 7.5pt;
     }
 
-    /* Education Highlight */
-    .edu-highlight {
-      display: flex;
-      align-items: center;
-      gap: 8pt;
-      background: #fef3c7;
-      padding: 8pt 12pt;
-      border-radius: 6pt;
-      margin-top: 6pt;
-    }
-
-    .edu-highlight-icon {
-      color: #d97706;
-      font-size: 14pt;
-    }
-
-    .edu-highlight-text {
-      font-size: 9pt;
-      color: #92400e;
-    }
-
-    /* Links */
     a {
       color: #2563eb;
       text-decoration: none;
@@ -387,13 +330,22 @@
       text-decoration: underline;
     }
 
-    /* Print */
+    /* Print Optimization */
     @media print {
+      body {
+        background: #fff;
+      }
       .header {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
-
+      .resume-container {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0; 
+        box-shadow: none;
+      }
       .section {
         page-break-inside: avoid;
       }
@@ -402,20 +354,16 @@
 </head>
 <body>
   <div class="resume-container">
-    <!-- Header -->
     <header class="header">
       <div class="header-content">
-        {% if profile.basic_info.avatar_url %}
-        <div class="header-avatar">
-          <img src="{{ profile.basic_info.avatar_url | safe }}" alt="证件照" class="avatar-img">
-        </div>
-        {% endif %}
+        
         <div class="header-left">
           <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
           {% if profile.target_position %}
           <div class="title">求职意向：{{ profile.target_position }}</div>
           {% endif %}
         </div>
+
         <div class="header-right">
           {% if profile.basic_info.phone %}
           <div><span class="contact-icon">📱</span>{{ profile.basic_info.phone }}</div>
@@ -430,14 +378,18 @@
           <div><span class="contact-icon">💻</span>{{ profile.basic_info.github }}</div>
           {% endif %}
         </div>
+
+        {% if profile.basic_info.avatar_base64 or profile.basic_info.avatar_url %}
+        <div class="header-avatar-box">
+          <img src="{{ profile.basic_info.avatar_base64 or profile.basic_info.avatar_url }}" class="header-avatar-img" alt="证件照">
+        </div>
+        {% endif %}
+
       </div>
     </header>
 
-    <!-- Main Content -->
     <div class="main-content">
-      <!-- Left Column -->
       <div class="left-column">
-        <!-- Summary -->
         {% if profile.summary %}
         <section class="section">
           <h2 class="section-title"><span class="section-icon">👤</span>个人简介</h2>
@@ -447,7 +399,6 @@
         </section>
         {% endif %}
 
-        <!-- Education - 校招重点突出 -->
         {% if profile.education_list and profile.education_list|length > 0 %}
         <section class="section">
           <h2 class="section-title"><span class="section-icon">🎓</span>教育背景</h2>
@@ -474,7 +425,6 @@
         </section>
         {% endif %}
 
-        <!-- Projects - 校招重点 -->
         {% if profile.project_list and profile.project_list|length > 0 %}
         <section class="section">
           <h2 class="section-title"><span class="section-icon">🚀</span>项目经历</h2>
@@ -516,7 +466,6 @@
         </section>
         {% endif %}
 
-        <!-- Internship / Work Experience -->
         {% if profile.experience_list and profile.experience_list|length > 0 %}
         <section class="section">
           <h2 class="section-title"><span class="section-icon">💼</span>实习/工作经历</h2>
@@ -548,9 +497,7 @@
         {% endif %}
       </div>
 
-      <!-- Right Column -->
       <div class="right-column">
-        <!-- Skills -->
         {% if profile.skill_list and profile.skill_list|length > 0 %}
         <div class="info-card">
           <div class="info-card-title">🛠️ 专业技能</div>
@@ -564,7 +511,6 @@
         </div>
         {% endif %}
 
-        <!-- Certificates -->
         {% if profile.certificate_list and profile.certificate_list|length > 0 %}
         <div class="info-card">
           <div class="info-card-title">📜 证书资质</div>
@@ -577,7 +523,6 @@
         </div>
         {% endif %}
 
-        <!-- Extra Info -->
         <div class="info-card">
           <div class="info-card-title">📌 其他信息</div>
           {% if profile.basic_info.wechat %}
@@ -594,7 +539,6 @@
       </div>
     </div>
 
-    <!-- Achievements - 全宽底部区域 -->
     {% if profile.achievement_list and profile.achievement_list|length > 0 %}
     <section class="section" style="margin-top: 16pt;">
       <h2 class="section-title"><span class="section-icon">🏅</span>荣誉奖项</h2>

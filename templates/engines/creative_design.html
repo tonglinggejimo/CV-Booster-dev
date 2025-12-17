@@ -525,17 +525,15 @@
 </head>
 <body>
   <div class="resume-container">
-    <!-- Decorative Elements -->
     <div class="deco-circle deco-circle-1"></div>
     <div class="deco-circle deco-circle-2"></div>
     <div class="deco-line"></div>
 
-    <!-- Header -->
     <header class="header">
       <div class="header-left">
-        {% if profile.basic_info.avatar_url %}
+        {% if profile.basic_info.avatar_base64 or profile.basic_info.avatar_url %}
         <div class="avatar-photo-frame">
-          <img src="{{ profile.basic_info.avatar_url | safe }}" alt="证件照" class="avatar-img">
+          <img src="{{ profile.basic_info.avatar_base64 or profile.basic_info.avatar_url }}" alt="证件照" class="avatar-img">
         </div>
         {% else %}
         <div class="avatar-frame">
@@ -579,11 +577,8 @@
       </div>
     </header>
 
-    <!-- Main Content -->
     <div class="main-content">
-      <!-- Left Column -->
       <div class="left-column">
-        <!-- Skills with Bars -->
         {% if profile.skill_list and profile.skill_list|length > 0 %}
         <div class="sidebar-section">
           <h3 class="sidebar-title">{% if language == 'en-US' %}Skills{% else %}专业技能{% endif %}</h3>
@@ -601,7 +596,6 @@
         </div>
         {% endif %}
 
-        <!-- Certificates -->
         {% if profile.certificate_list and profile.certificate_list|length > 0 %}
         <div class="sidebar-section">
           <h3 class="sidebar-title">{% if language == 'en-US' %}Certs{% else %}证书{% endif %}</h3>
@@ -614,7 +608,6 @@
         </div>
         {% endif %}
 
-        <!-- Interests / Hobbies -->
         {% if profile.extra_sections and profile.extra_sections.interests %}
         <div class="sidebar-section">
           <h3 class="sidebar-title">{% if language == 'en-US' %}Interests{% else %}兴趣爱好{% endif %}</h3>
@@ -627,9 +620,7 @@
         {% endif %}
       </div>
 
-      <!-- Right Column -->
       <div class="right-column">
-        <!-- Summary -->
         {% if profile.summary %}
         <section class="section">
           <h2 class="section-title">{% if language == 'en-US' %}About{% else %}关于我{% endif %}</h2>
@@ -637,7 +628,6 @@
         </section>
         {% endif %}
 
-        <!-- Experience -->
         {% if profile.experience_list and profile.experience_list|length > 0 %}
         <section class="section">
           <h2 class="section-title">{% if language == 'en-US' %}Experience{% else %}工作经历{% endif %}</h2>
@@ -668,7 +658,6 @@
         </section>
         {% endif %}
 
-        <!-- Projects -->
         {% if profile.project_list and profile.project_list|length > 0 %}
         <section class="section">
           <h2 class="section-title">{% if language == 'en-US' %}Projects{% else %}项目作品{% endif %}</h2>
@@ -710,7 +699,6 @@
         </section>
         {% endif %}
 
-        <!-- Education -->
         {% if profile.education_list and profile.education_list|length > 0 %}
         <section class="section">
           <h2 class="section-title">{% if language == 'en-US' %}Education{% else %}教育背景{% endif %}</h2>
@@ -730,7 +718,6 @@
         </section>
         {% endif %}
 
-        <!-- Achievements -->
         {% if profile.achievement_list and profile.achievement_list|length > 0 %}
         <section class="section">
           <h2 class="section-title">{% if language == 'en-US' %}Achievements{% else %}荣誉奖项{% endif %}</h2>
