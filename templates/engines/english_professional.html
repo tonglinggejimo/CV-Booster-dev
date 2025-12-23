@@ -33,12 +33,12 @@
       width: 210mm;
       min-height: 297mm;
       margin: 0 auto;
-      background: #fff;
+      background: #fff; 
       padding: 15mm; 
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     }
 
-    /* Header - Converted to Flexbox to prevent overlap */
+    /* Header - 3-Column Flex Layout */
     .header {
       display: flex;
       justify-content: space-between;
@@ -48,14 +48,25 @@
       border-bottom: 1pt solid #333;
     }
 
+    /* Ghost spacer to balance the photo on the right */
+    .header-spacer {
+      width: 26mm;
+      flex-shrink: 0;
+    }
+
+    /* Center Content */
     .header-content {
       flex: 1;
       text-align: center;
+      padding: 0 10pt;
     }
 
+    /* Photo Container */
     .header-avatar {
+      width: 26mm;
       flex-shrink: 0;
-      margin-left: 24pt;
+      display: flex;
+      justify-content: flex-end;
     }
 
     .avatar-img {
@@ -88,6 +99,7 @@
     .contact-item {
       display: inline-flex;
       align-items: center;
+      white-space: nowrap;
     }
 
     /* Sections */
@@ -170,7 +182,7 @@
       color: #333;
     }
 
-    /* Skills - Inline Format */
+    /* Skills */
     .skills-block {
       font-size: 10pt;
       line-height: 1.7;
@@ -221,7 +233,7 @@
       color: #333;
     }
 
-    /* Awards Multi-Column Grid */
+    /* Awards Grid */
     .awards-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -258,12 +270,10 @@
       text-decoration: underline;
     }
 
-    /* Print Optimization */
     @media print {
       body {
         background: #fff;
       }
-
       .resume-container {
         width: 100%;
         max-width: none;
@@ -271,7 +281,6 @@
         padding: 0;
         box-shadow: none;
       }
-
       .section {
         page-break-inside: avoid;
       }
@@ -281,6 +290,11 @@
 <body>
   <div class="resume-container">
     <header class="header">
+      
+      {% if profile.basic_info.avatar_base64 or profile.basic_info.avatar_url %}
+      <div class="header-spacer"></div>
+      {% endif %}
+
       <div class="header-content">
         <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
         <div class="contact-row">
