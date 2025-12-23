@@ -7,6 +7,7 @@
   <style>
     /* ==========================================================================
        极简专业版 - Minimal Professional Template
+       设计理念：简洁大方，突出内容，适合社招和技术岗位
        ========================================================================== */
 
     * {
@@ -15,6 +16,7 @@
       box-sizing: border-box;
     }
 
+    /* 打印设置 */
     @page {
       size: A4;
       margin: 12mm 15mm;
@@ -29,8 +31,9 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    /* 核心容器 */
     .resume-container {
-      width: 210mm;
+      width: 210mm; 
       min-height: 297mm;
       margin: 0 auto;
       background: #fff;
@@ -38,24 +41,35 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); 
     }
 
-    /* Header 改为 Flex 布局，防止照片覆盖文字 */
+    /* Header Section - 三栏 Flex 布局实现完美居中 */
     .header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: center; /* 垂直居中 */
       padding-bottom: 16pt;
       margin-bottom: 16pt;
       border-bottom: 2px solid #1a1a1a;
     }
 
-    .header-content {
-      flex: 1;
-      text-align: center; /* 保持文字居中 */
+    /* 左侧占位符 (与右侧照片等宽，确保中间文字绝对居中) */
+    .header-spacer {
+      width: 26mm; 
+      flex-shrink: 0;
     }
 
+    /* 中间内容区域 */
+    .header-content {
+      flex: 1;
+      text-align: center;
+      padding: 0 10pt; /* 防止文字贴边 */
+    }
+
+    /* 右侧照片区域 */
     .header-avatar {
+      width: 26mm; /* 稍微宽一点容纳边框 */
       flex-shrink: 0;
-      margin-left: 20pt;
+      display: flex;
+      justify-content: flex-end;
     }
 
     .avatar-img {
@@ -72,21 +86,21 @@
       font-size: 24pt;
       font-weight: 700;
       letter-spacing: 2pt;
-      margin-bottom: 8pt;
+      margin-bottom: 6pt;
       color: #1a1a1a;
     }
 
     .title {
       font-size: 11pt;
       color: #666;
-      margin-bottom: 10pt;
+      margin-bottom: 8pt;
     }
 
     .contact-info {
       display: flex;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 16pt;
+      gap: 8pt 16pt;
       font-size: 9pt;
       color: #444;
     }
@@ -95,19 +109,7 @@
       display: flex;
       align-items: center;
       gap: 4pt;
-    }
-
-    .contact-item::before {
-      content: "";
-      display: inline-block;
-      width: 4pt;
-      height: 4pt;
-      background: #1a1a1a;
-      border-radius: 50%;
-    }
-
-    .contact-item:first-child::before {
-      display: none;
+      white-space: nowrap; /* 防止单行信息内部换行 */
     }
 
     /* Section Styles */
@@ -269,12 +271,10 @@
       text-decoration: underline;
     }
 
-    /* Print Optimization */
     @media print {
       body {
         background: #fff;
       }
-
       .resume-container {
         width: 100%;
         max-width: none;
@@ -282,7 +282,6 @@
         padding: 0; 
         box-shadow: none;
       }
-
       .section {
         page-break-inside: avoid;
       }
@@ -292,6 +291,11 @@
 <body>
   <div class="resume-container">
     <header class="header">
+      
+      {% if profile.basic_info.avatar_base64 or profile.basic_info.avatar_url %}
+      <div class="header-spacer"></div>
+      {% endif %}
+
       <div class="header-content">
         <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
         {% if profile.target_position %}
@@ -299,19 +303,19 @@
         {% endif %}
         <div class="contact-info">
           {% if profile.basic_info.phone %}
-          <span class="contact-item">{{ profile.basic_info.phone }}</span>
+          <span class="contact-item">📱 {{ profile.basic_info.phone }}</span>
           {% endif %}
           {% if profile.basic_info.email %}
-          <span class="contact-item">{{ profile.basic_info.email }}</span>
+          <span class="contact-item">📧 {{ profile.basic_info.email }}</span>
           {% endif %}
           {% if profile.basic_info.location %}
-          <span class="contact-item">{{ profile.basic_info.location }}</span>
+          <span class="contact-item">📍 {{ profile.basic_info.location }}</span>
           {% endif %}
           {% if profile.basic_info.github %}
           <span class="contact-item">GitHub: {{ profile.basic_info.github }}</span>
           {% endif %}
           {% if profile.basic_info.website %}
-          <span class="contact-item">{{ profile.basic_info.website }}</span>
+          <span class="contact-item">🌐 {{ profile.basic_info.website }}</span>
           {% endif %}
         </div>
       </div>
