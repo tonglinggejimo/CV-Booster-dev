@@ -16,7 +16,6 @@
       box-sizing: border-box;
     }
 
-    /* Print Settings: handled by browser print engine */
     @page {
       size: A4;
       margin: 15mm;
@@ -27,32 +26,44 @@
       font-size: 10.5pt;
       line-height: 1.5;
       color: #333;
-      /* Preview Background: Light Grey */
       background: #f0f2f5;
     }
 
-    /* Resume Container: Simulates A4 paper on screen */
     .resume-container {
-      width: 210mm; /* Force A4 width */
-      min-height: 297mm; /* Force A4 height */
+      width: 210mm;
+      min-height: 297mm;
       margin: 0 auto;
-      background: #fff; /* Paper White */
-      
-      /* KEY FIX: Simulate @page margin using padding */
+      background: #fff;
       padding: 15mm; 
-      
-      /* Visual styling for preview */
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     }
 
-    /* Header */
+    /* Header - Converted to Flexbox to prevent overlap */
     .header {
-      position: relative; /* <--- 关键修改 */
-      text-align: center;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       margin-bottom: 16pt;
       padding-bottom: 12pt;
       border-bottom: 1pt solid #333;
-      min-height: 30mm; /* 预留高度防止文字与照片重叠 */
+    }
+
+    .header-content {
+      flex: 1;
+      text-align: center;
+    }
+
+    .header-avatar {
+      flex-shrink: 0;
+      margin-left: 24pt;
+    }
+
+    .avatar-img {
+      width: 24mm;
+      height: 32mm;
+      object-fit: cover;
+      border: 1px solid #333;
+      display: block;
     }
 
     .name {
@@ -238,7 +249,6 @@
       font-size: 9pt;
     }
 
-    /* Links */
     a {
       color: #333;
       text-decoration: none;
@@ -248,7 +258,7 @@
       text-decoration: underline;
     }
 
-    /* Print Optimization - Resets layout for actual printing */
+    /* Print Optimization */
     @media print {
       body {
         background: #fff;
@@ -258,7 +268,7 @@
         width: 100%;
         max-width: none;
         margin: 0;
-        padding: 0; /* Remove simulated padding, let @page handle it */
+        padding: 0;
         box-shadow: none;
       }
 
@@ -271,40 +281,35 @@
 <body>
   <div class="resume-container">
     <header class="header">
+      <div class="header-content">
+        <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
+        <div class="contact-row">
+          {% if profile.basic_info.location %}
+          <span class="contact-item">{{ profile.basic_info.location }}</span>
+          {% endif %}
+          {% if profile.basic_info.phone %}
+          <span class="contact-item">{{ profile.basic_info.phone }}</span>
+          {% endif %}
+          {% if profile.basic_info.email %}
+          <span class="contact-item">{{ profile.basic_info.email }}</span>
+          {% endif %}
+          {% if profile.basic_info.linkedin %}
+          <span class="contact-item">LinkedIn: {{ profile.basic_info.linkedin }}</span>
+          {% endif %}
+          {% if profile.basic_info.github %}
+          <span class="contact-item">GitHub: {{ profile.basic_info.github }}</span>
+          {% endif %}
+          {% if profile.basic_info.website %}
+          <span class="contact-item">{{ profile.basic_info.website }}</span>
+          {% endif %}
+        </div>
+      </div>
 
       {% if profile.basic_info.avatar_base64 or profile.basic_info.avatar_url %}
-      <img src="{{ profile.basic_info.avatar_base64 or profile.basic_info.avatar_url }}" 
-           style="
-             position: absolute; 
-             right: 0; 
-             top: 0; 
-             width: 24mm; 
-             height: 32mm; 
-             object-fit: cover; 
-             border: 1px solid #333; 
-           " />
-      {% endif %}
-      <h1 class="name">{{ profile.basic_info.full_name or '' }}</h1>
-      <div class="contact-row">
-        {% if profile.basic_info.location %}
-        <span class="contact-item">{{ profile.basic_info.location }}</span>
-        {% endif %}
-        {% if profile.basic_info.phone %}
-        <span class="contact-item">{{ profile.basic_info.phone }}</span>
-        {% endif %}
-        {% if profile.basic_info.email %}
-        <span class="contact-item">{{ profile.basic_info.email }}</span>
-        {% endif %}
-        {% if profile.basic_info.linkedin %}
-        <span class="contact-item">LinkedIn: {{ profile.basic_info.linkedin }}</span>
-        {% endif %}
-        {% if profile.basic_info.github %}
-        <span class="contact-item">GitHub: {{ profile.basic_info.github }}</span>
-        {% endif %}
-        {% if profile.basic_info.website %}
-        <span class="contact-item">{{ profile.basic_info.website }}</span>
-        {% endif %}
+      <div class="header-avatar">
+        <img src="{{ profile.basic_info.avatar_base64 or profile.basic_info.avatar_url }}" class="avatar-img" />
       </div>
+      {% endif %}
     </header>
 
     {% if profile.summary %}

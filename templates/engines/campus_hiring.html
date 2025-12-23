@@ -7,7 +7,6 @@
   <style>
     /* ==========================================================================
        校园求职版 - Campus Hiring Template
-       设计理念：清新活力，突出教育背景和项目经历，适合应届生和校招
        ========================================================================== */
 
     * {
@@ -16,9 +15,10 @@
       box-sizing: border-box;
     }
 
+    /* 【关键修复】打印边距设为 0，由内部 Padding 控制，防止导出错位 */
     @page {
       size: A4;
-      margin: 10mm 12mm;
+      margin: 0;
     }
 
     body {
@@ -29,37 +29,36 @@
       background: #f0f2f5; 
     }
 
-    /* 核心容器修改 */
     .resume-container {
       width: 210mm;
       min-height: 297mm;
       margin: 0 auto;
-      background: #fff; 
-      padding: 10mm 12mm; 
+      background: #fff;
+      /* 去掉全局 padding，改在各部分单独设置 */
+      padding: 0; 
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     }
 
-    /* Header - 优化后的 Flex 布局头部 */
+    /* Header */
     .header {
       background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
       color: #fff;
-      /* 上 | 左右 | 下 (底部增加到 36pt 以留出蓝色空白) */
-      padding: 24pt 24pt 36pt; 
+      width: 100%;
       
-      /* 负边距抵消容器 padding */
-      margin: -10mm -12mm 16pt -12mm;
-      width: calc(100% + 24mm); 
+      /* 【关键修复】这里模拟页边距 (上:15mm, 左右:12mm, 下:36pt留白) */
+      padding: 15mm 12mm 36pt 12mm; 
+      margin: 0;
     }
 
     .header-content {
       display: flex;
       justify-content: space-between;
-      align-items: center; /* [关键] 垂直居中对齐 */
-      gap: 16pt; /* 元素间距 */
+      align-items: center; /* 垂直居中 */
+      gap: 16pt;
     }
 
     .header-left {
-      flex: 1; /* 占据剩余空间 */
+      flex: 1; 
     }
 
     .name {
@@ -80,7 +79,7 @@
       text-align: right;
       font-size: 9pt;
       line-height: 1.9;
-      white-space: nowrap; /* 防止联系方式换行太乱 */
+      white-space: nowrap;
     }
 
     .header-right a {
@@ -96,17 +95,17 @@
       opacity: 0.9;
     }
 
-    /* 头像区域样式 */
+    /* 头像区域 */
     .header-avatar-box {
-      flex-shrink: 0; /* 防止照片被挤压 */
-      margin-left: 8pt;
+      flex-shrink: 0;
+      margin-left: 12pt;
     }
 
     .header-avatar-img {
       width: 25mm; 
       height: 35mm; 
       object-fit: cover; 
-      border: 3px solid rgba(255, 255, 255, 0.9); /* 边框更柔和 */
+      border: 3px solid rgba(255, 255, 255, 0.9);
       border-radius: 6px; 
       box-shadow: 0 4px 12px rgba(0,0,0,0.15);
       display: block;
@@ -118,6 +117,8 @@
       display: grid;
       grid-template-columns: 1fr 200pt;
       gap: 20pt;
+      /* 【关键修复】内容区域的页边距 */
+      padding: 10mm 12mm;
     }
 
     /* Section Styles */
@@ -346,6 +347,10 @@
         padding: 0; 
         box-shadow: none;
       }
+      /* 全宽区域的内边距在打印时依然保留 */
+      .main-content {
+        padding: 10mm 12mm;
+      }
       .section {
         page-break-inside: avoid;
       }
@@ -540,7 +545,7 @@
     </div>
 
     {% if profile.achievement_list and profile.achievement_list|length > 0 %}
-    <section class="section" style="margin-top: 16pt;">
+    <section class="section" style="padding: 0 12mm;">
       <h2 class="section-title"><span class="section-icon">🏅</span>荣誉奖项</h2>
       <div class="achievements-grid">
         {% for achievement in profile.achievement_list %}
