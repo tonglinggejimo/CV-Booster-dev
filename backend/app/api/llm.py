@@ -417,6 +417,22 @@ def _normalize_education_list(data: dict) -> list:
     normalized = []
 
     for edu in edu_list:
+        if isinstance(edu, str):
+             item = {
+                "school_name": edu,
+                "degree": "",
+                "major": "",
+                "gpa": "",
+                "description": "",
+                "start_date": "",
+                "end_date": ""
+             }
+             normalized.append(item)
+             continue
+
+        if not isinstance(edu, dict):
+            continue
+
         item = {
             "school_name": edu.get("school_name") or edu.get("school", ""),
             "degree": edu.get("degree", ""),
@@ -465,6 +481,21 @@ def _normalize_experience_list(data: dict) -> list:
     normalized = []
 
     for exp in exp_list:
+        if isinstance(exp, str):
+             item = {
+                "company_name": "",
+                "job_title": "",
+                "location": "",
+                "description": exp,
+                "start_date": "",
+                "end_date": ""
+             }
+             normalized.append(item)
+             continue
+             
+        if not isinstance(exp, dict):
+            continue
+            
         item = {
             "company_name": exp.get("company_name") or exp.get("company", ""),
             "job_title": exp.get("job_title") or exp.get("position", ""),
@@ -512,6 +543,20 @@ def _normalize_project_list(data: dict) -> list:
     normalized = []
 
     for proj in proj_list:
+        if isinstance(proj, str):
+             item = {
+                "project_name": "",
+                "role": "",
+                "description": proj,
+                "start_date": "",
+                "end_date": ""
+             }
+             normalized.append(item)
+             continue
+
+        if not isinstance(proj, dict):
+            continue
+
         item = {
             "project_name": proj.get("project_name") or proj.get("name", ""),
             "role": proj.get("role", ""),
@@ -558,6 +603,18 @@ def _normalize_skill_list(data: dict) -> list:
     normalized = []
 
     for skill in skill_list:
+        if isinstance(skill, str):
+             item = {
+                "name": skill,
+                "level": "",
+                "years": ""
+             }
+             normalized.append(item)
+             continue
+             
+        if not isinstance(skill, dict):
+            continue
+            
         item = {
             "name": skill.get("name", ""),
             "level": skill.get("level", ""),

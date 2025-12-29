@@ -9,6 +9,7 @@ import httpx
 import json
 import uuid
 import time
+import asyncio
 from typing import Optional, Dict, Any
 from app.core.config import settings
 from app.core.logging import get_logger, llm_logger
@@ -26,10 +27,9 @@ class LLMService:
         self.timeout = settings.LLM_TIMEOUT
 
     async def _call_llm(self, messages: list, temperature: float = 0.2, request_id: str = None) -> Dict[str, Any]:
-        """Make a call to the LLM API."""
+        """Make a call to the LLM API with retry logic."""
         request_id = request_id or str(uuid.uuid4())[:8]
-        start_time = time.time()
-
+        
         if not self.api_key:
             # Return mock response for development
             llm_logger.log_mock(request_id, "no API key configured")
@@ -56,48 +56,95 @@ class LLMService:
             "response_format": {"type": "json_object"}
         }
 
-        try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.post(
-                    f"{self.api_base_url}/chat/completions",
-                    headers=headers,
-                    json=payload
-                )
-                response.raise_for_status()
-                result = response.json()
+        max_retries = 3
+        retry_delay = 1
+        
+        start_time = time.time()
 
-                content = result["choices"][0]["message"]["content"]
+        for attempt in range(max_retries + 1):
+            try:
+                async with httpx.AsyncClient(timeout=self.timeout) as client:
+                    response = await client.post(
+                        f"{self.api_base_url}/chat/completions",
+                        headers=headers,
+                        json=payload
+                    )
+                    response.raise_for_status()
+                    result = response.json()
+
+                    content = result["choices"][0]["message"]["content"]
+                    duration_ms = (time.time() - start_time) * 1000
+
+                    # Log success
+                    tokens_used = result.get("usage", {}).get("total_tokens")
+                    llm_logger.log_response(
+                        request_id=request_id,
+                        success=True,
+                        duration_ms=duration_ms,
+                        tokens_used=tokens_used
+                    )
+
+                    return {"success": True, "content": content}
+
+            except (httpx.TimeoutException, httpx.HTTPStatusError, ConnectionError) as e:
+                # Check if we should retry
+                is_last_attempt = attempt == max_retries
+                should_retry = False
+                
+                # Retry on timeout, connection error, or 5xx server errors
+                if isinstance(e, httpx.HTTPStatusError):
+                    if 500 <= e.response.status_code < 600:
+                        should_retry = True
+                    elif e.response.status_code == 429: # Rate limit
+                        should_retry = True
+                else:
+                    # Timeout or ConnectionError
+                    should_retry = True
+                
+                if should_retry and not is_last_attempt:
+                    wait_time = retry_delay * (2 ** attempt)  # Exponential backoff
+                    logger.warning(f"LLM request failed (attempt {attempt+1}/{max_retries+1}): {str(e)}. Retrying in {wait_time}s...")
+                    await asyncio.sleep(wait_time)
+                    continue
+                
+                # If we're here, it's either the last attempt or a non-retriable error
                 duration_ms = (time.time() - start_time) * 1000
-
-                # Log success
-                tokens_used = result.get("usage", {}).get("total_tokens")
+                error_msg = str(e)
+                if isinstance(e, httpx.HTTPStatusError):
+                    error_msg = f"HTTP {e.response.status_code}: {e.response.text}"
+                
                 llm_logger.log_response(
                     request_id=request_id,
-                    success=True,
+                    success=False,
                     duration_ms=duration_ms,
-                    tokens_used=tokens_used
+                    error=error_msg
                 )
-
-                return {"success": True, "content": content}
-
-        except httpx.TimeoutException:
-            duration_ms = (time.time() - start_time) * 1000
-            llm_logger.log_response(
-                request_id=request_id,
-                success=False,
-                duration_ms=duration_ms,
-                error="Timeout"
-            )
-            return {"success": False, "error_code": "LLM_TIMEOUT", "error_message": "AI响应超时"}
-        except Exception as e:
-            duration_ms = (time.time() - start_time) * 1000
-            llm_logger.log_response(
-                request_id=request_id,
-                success=False,
-                duration_ms=duration_ms,
-                error=str(e)
-            )
-            return {"success": False, "error_code": "LLM_ERROR", "error_message": str(e)}
+                
+                error_code = "LLM_ERROR"
+                friendly_message = str(e)
+                
+                if isinstance(e, httpx.TimeoutException):
+                    error_code = "LLM_TIMEOUT"
+                    friendly_message = "AI响应超时，请稍后重试"
+                elif isinstance(e, httpx.HTTPStatusError):
+                    if e.response.status_code == 503:
+                        friendly_message = "AI服务暂时不可用 (503)，请稍后重试"
+                    elif e.response.status_code == 429:
+                        friendly_message = "请求过于频繁，请稍后重试"
+                    else:
+                        friendly_message = f"AI服务出错 ({e.response.status_code})"
+                
+                return {"success": False, "error_code": error_code, "error_message": friendly_message}
+                
+            except Exception as e:
+                duration_ms = (time.time() - start_time) * 1000
+                llm_logger.log_response(
+                    request_id=request_id,
+                    success=False,
+                    duration_ms=duration_ms,
+                    error=str(e)
+                )
+                return {"success": False, "error_code": "LLM_ERROR", "error_message": f"系统错误: {str(e)}"}
 
     async def _mock_llm_response(self, messages: list) -> Dict[str, Any]:
         """Generate mock response for development without API key."""
