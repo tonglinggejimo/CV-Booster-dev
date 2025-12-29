@@ -1,4 +1,9 @@
 .DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.Trashes
 AGENTS.md
 CLAUDE.md
 .claude

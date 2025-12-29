@@ -178,6 +178,7 @@ async def startup_event():
                     template_id="tpl_minimal",
                     name="极简专业版",
                     description="简洁清晰的专业简历模板，适合社招和技术岗位",
+                    thumbnail_url="/uploads/templates/tpl_minimal.png",
                     supported_language="zh-CN",
                     tags=["professional", "tech", "social_hiring"],
                     status=TemplateStatus.ONLINE
@@ -186,6 +187,7 @@ async def startup_event():
                     template_id="tpl_campus",
                     name="校园求职版",
                     description="突出教育背景和项目经历，适合应届毕业生",
+                    thumbnail_url="/uploads/templates/tpl_campus.png",
                     supported_language="zh-CN",
                     tags=["campus", "student", "fresh_graduate"],
                     status=TemplateStatus.ONLINE
@@ -194,6 +196,7 @@ async def startup_event():
                     template_id="tpl_english",
                     name="English Professional",
                     description="Professional English resume template for international positions",
+                    thumbnail_url="/uploads/templates/tpl_english.png",
                     supported_language="en-US",
                     tags=["english", "international", "professional"],
                     status=TemplateStatus.ONLINE
@@ -202,6 +205,7 @@ async def startup_event():
                     template_id="tpl_modern",
                     name="现代科技版",
                     description="现代设计风格，适合互联网和科技行业",
+                    thumbnail_url="/uploads/templates/tpl_modern.png",
                     supported_language="multi",
                     tags=["modern", "tech", "design"],
                     status=TemplateStatus.ONLINE
@@ -210,6 +214,7 @@ async def startup_event():
                     template_id="tpl_creative",
                     name="创意设计版",
                     description="独特的视觉设计，适合设计和创意岗位",
+                    thumbnail_url="/uploads/templates/tpl_creative.png",
                     supported_language="multi",
                     tags=["creative", "design", "artistic"],
                     status=TemplateStatus.ONLINE

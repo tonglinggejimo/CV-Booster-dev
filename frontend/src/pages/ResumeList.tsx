@@ -167,7 +167,7 @@ function ResumeListPage() {
                 md={8}
                 lg={6}
                 key={resume.profile_id}
-                className={`animate-slide-up stagger-${Math.min(index + 1, 6)}`}
+                className={`animate-fade-in-up delay-${Math.min((index + 1) * 100, 500)}`}
               >
                 <Card
                   className="resume-card"

@@ -31,10 +31,10 @@ function AIGuidePage() {
   const [currentStep, setCurrentStep] = useState(0)
   const [loading, setLoading] = useState(false)
   const [sessionId, setSessionId] = useState<string>('')
-  
+
   // 修改点2：正确解构 state，我们需要读取 structuredData
   const [structuredData, setStructuredData] = useState<any>(null)
-  
+
   const [missingQuestions, setMissingQuestions] = useState<MissingQuestion[]>([])
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [isComplete, setIsComplete] = useState(false)
@@ -125,7 +125,7 @@ function AIGuidePage() {
       })
 
       const { structured_data, missing_questions, is_complete } = response.data.data
-      
+
       // 这里 structured_data 里包含了完整的手机号和邮箱，我们将它存入 state
       setStructuredData(structured_data)
       setMissingQuestions(missing_questions)
@@ -167,11 +167,11 @@ function AIGuidePage() {
           ...structuredData,
           title: title,
           // 确保语言等元数据也带上
-          language: 'zh-CN', 
+          language: 'zh-CN',
           target_position: form.getFieldValue('target_position'),
           target_industry: form.getFieldValue('target_industry')
         }
-        
+
         await resumeApi.update(profile_id, finalData)
         llmLogger.info('Double-save completed successfully')
       }
@@ -193,7 +193,7 @@ function AIGuidePage() {
 
   return (
     <div className="ai-guide-page animate-fade-in">
-      <Card className="guide-card">
+      <Card className="guide-card animate-scale-in">
         <Steps
           current={currentStep}
           items={steps}

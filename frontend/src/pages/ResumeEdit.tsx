@@ -13,7 +13,6 @@ import {
   Select,
   Modal,
   Upload,
-  Avatar,
 } from 'antd'
 import {
   PlusOutlined,
@@ -21,7 +20,6 @@ import {
   SaveOutlined,
   EyeOutlined,
   RobotOutlined,
-  UserOutlined,
   CameraOutlined,
   LoadingOutlined,
 } from '@ant-design/icons'

@@ -8,6 +8,7 @@ import {
   UserOutlined,
   LogoutOutlined,
 } from '@ant-design/icons'
+import Encouragement from '../Common/Encouragement'
 import { useAuth } from '../../store/AuthContext'
 
 const { Header, Sider, Content } = Layout
@@ -79,30 +80,45 @@ function MainLayout() {
         collapsible
         collapsed={collapsed}
         onCollapse={setCollapsed}
+        width={260}
         theme="dark"
+        className="glass-effect"
         style={{
-          background: 'var(--color-ink)',
+          background: 'rgba(26, 27, 30, 0.95)',
+          overflow: 'hidden',
+          height: '100vh',
+          position: 'sticky',
+          top: 0,
+          left: 0,
+          borderRight: '1px solid rgba(255, 255, 255, 0.05)',
+          display: 'flex',
+          flexDirection: 'column'
         }}
       >
-        <div className="logo">
-          {collapsed ? (
-            <span style={{ color: 'var(--color-accent)' }}>A</span>
-          ) : (
-            <>
-              AI<span className="accent">简历</span>
-            </>
-          )}
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+          <div className="logo animate-fade-in" style={{ flexShrink: 0 }}>
+            {collapsed ? (
+              <span style={{ color: 'var(--color-accent)' }}>A</span>
+            ) : (
+              <>
+                AI<span className="accent">简历</span>
+              </>
+            )}
+          </div>
+          <Menu
+            theme="dark"
+            mode="inline"
+            selectedKeys={[getSelectedKey()]}
+            items={menuItems}
+            onClick={({ key }) => handleMenuClick(key)}
+            style={{
+              background: 'transparent',
+              borderRight: 'none',
+              flex: 1
+            }}
+          />
+          {!collapsed && <Encouragement />}
         </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[getSelectedKey()]}
-          items={menuItems}
-          onClick={({ key }) => handleMenuClick(key)}
-          style={{
-            background: 'transparent',
-          }}
-        />
       </Sider>
       <Layout className="site-layout">
         <Header className="site-layout-header">

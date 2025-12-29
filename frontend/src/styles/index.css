@@ -8,26 +8,36 @@
    -------------------------------------------------------------------------- */
 :root {
   /* Color Palette - Warm Neutrals with Ink Accents */
-  --color-ink: #1a1a1a;
-  --color-ink-light: #2d2d2d;
-  --color-ink-muted: #5c5c5c;
-  --color-stone: #8a8a8a;
-  --color-silver: #b8b8b8;
-  --color-pearl: #e8e6e3;
-  --color-cream: #f7f6f3;
-  --color-paper: #fefdfb;
+  /* Color Palette - Premium Modern Aesthetic */
+  --color-ink: #1a1b1e;
+  --color-ink-light: #25262b;
+  --color-ink-muted: #5c5f66;
+  --color-stone: #909296;
+  --color-silver: #c1c2c5;
+  --color-pearl: #e9ecef;
+  --color-cream: #f8f9fa;
+  --color-paper: #ffffff;
   --color-white: #ffffff;
 
-  /* Accent Colors - Refined & Intentional */
-  --color-accent: #c9a227;          /* Antique Gold */
-  --color-accent-hover: #b8921f;
-  --color-accent-soft: rgba(201, 162, 39, 0.12);
-  --color-success: #3d8c40;
-  --color-success-soft: rgba(61, 140, 64, 0.1);
-  --color-danger: #c44536;
-  --color-danger-soft: rgba(196, 69, 54, 0.1);
-  --color-info: #3a6b8c;
-  --color-info-soft: rgba(58, 107, 140, 0.1);
+  /* Accent Colors - Gradient & Vibrant */
+  --color-accent: #fcc419;          /* Golden Yellow */
+  --color-accent-hover: #fab005;
+  --color-accent-soft: rgba(250, 176, 5, 0.1);
+  
+  --gradient-primary: linear-gradient(135deg, #1a1b1e 0%, #25262b 100%);
+  --gradient-accent: linear-gradient(135deg, #ffd43b 0%, #fcc419 100%);
+  --gradient-glass: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0.4) 100%
+  );
+
+  --color-success: #40c057;
+  --color-success-soft: rgba(64, 192, 87, 0.1);
+  --color-danger: #fa5252;
+  --color-danger-soft: rgba(250, 82, 82, 0.1);
+  --color-info: #228be6;
+  --color-info-soft: rgba(34, 139, 230, 0.1);
 
   /* Typography Scale */
   --font-display: 'Playfair Display', 'Noto Serif SC', Georgia, serif;
@@ -60,20 +70,23 @@
   /* Border Radius */
   --radius-sm: 4px;
   --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
 
   /* Shadows - Subtle & Layered */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 40px -10px rgba(0,0,0,0.1);
+  --shadow-xl: 0 20px 60px -15px rgba(0,0,0,0.15);
   --shadow-inner: inset 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-glass: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
 
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-bounce: 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Z-Index Scale */
   --z-dropdown: 100;
@@ -81,6 +94,90 @@
   --z-modal: 300;
   --z-toast: 400;
 }
+
+/* --------------------------------------------------------------------------
+   Animations
+   -------------------------------------------------------------------------- */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+  100% { transform: translateY(0px); }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out forwards;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Staggered animation delays */
+.delay-100 { animation-delay: 100ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-300 { animation-delay: 300ms; }
+
+/* --------------------------------------------------------------------------
+   Utilities
+   -------------------------------------------------------------------------- */
+.glass-effect {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: var(--shadow-glass);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-base);
+}
+
+.glass-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--color-accent-soft);
+}
+
 
 /* --------------------------------------------------------------------------
    CSS Reset & Base Styles
@@ -105,7 +202,10 @@ body {
   font-size: var(--text-base);
   line-height: 1.6;
   color: var(--color-ink);
-  background-color: var(--color-cream);
+  background-color: #f0f2f5;
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(255, 255, 255, 0.9) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(200, 220, 255, 0.1) 0px, transparent 50%);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -145,7 +245,8 @@ a:hover {
   align-items: center;
   height: 100vh;
   gap: var(--space-4);
-  background: var(--color-cream);
+  background: var(--gradient-primary);
+  color: white;
 }
 
 .loading-container::before {
@@ -300,8 +401,10 @@ a:hover {
 
 /* Sidebar */
 .main-layout .ant-layout-sider {
-  background: var(--color-ink) !important;
-  border-right: none;
+  background: rgba(26, 27, 30, 0.95) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(255,255,255,0.05);
 }
 
 .main-layout .logo {
@@ -344,17 +447,22 @@ a:hover {
 
 /* Content Area */
 .main-layout .site-layout {
-  background: var(--color-cream);
+  background: transparent;
 }
 
 .main-layout .site-layout-header {
   padding: 0 var(--space-8);
-  background: var(--color-paper);
-  border-bottom: 1px solid var(--color-pearl);
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(0,0,0,0.05);
   display: flex;
   justify-content: flex-end;
   align-items: center;
   height: 64px;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
 }
 
 .main-layout .site-layout-content {
@@ -415,18 +523,36 @@ a:hover {
 }
 
 .resume-card {
-  background: var(--color-paper);
-  border: 1px solid var(--color-pearl);
+  background: white;
+  border: 1px solid rgba(0,0,0,0.05);
   border-radius: var(--radius-lg);
   transition: all var(--transition-base);
   cursor: pointer;
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+}
+
+.resume-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: var(--gradient-accent);
+  opacity: 0;
+  transition: opacity var(--transition-base);
 }
 
 .resume-card:hover {
-  border-color: var(--color-accent);
-  box-shadow: var(--shadow-lg);
+  border-color: transparent;
+  box-shadow: var(--shadow-xl);
   transform: translateY(-4px);
+}
+
+.resume-card:hover::before {
+  opacity: 1;
 }
 
 .resume-card .ant-card-body {
@@ -519,7 +645,7 @@ a:hover {
   justify-content: space-between;
   align-items: center;
   padding: var(--space-5);
-  background: var(--color-cream);
+  background: linear-gradient(to right, var(--color-cream), white);
   border-bottom: 1px solid var(--color-pearl);
 }
 
